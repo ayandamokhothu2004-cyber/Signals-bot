@@ -6,16 +6,18 @@
 import React, { useState, useMemo } from 'react';
 import { PineConfig, ScriptPreset } from './types';
 import { defaultPineConfig, generatePineScriptCode } from './pineScriptGenerator';
-import { Navbar } from './components/Navbar';
+import { Navbar, MainTab } from './components/Navbar';
 import { PineConfigPanel } from './components/PineConfigPanel';
 import { PineCodeViewer } from './components/PineCodeViewer';
 import { InteractiveChartSimulator } from './components/InteractiveChartSimulator';
 import { PerformanceBacktestStats } from './components/PerformanceBacktestStats';
 import { AlertSetupGuide } from './components/AlertSetupGuide';
+import { PythonCodeExplorer } from './components/PythonCodeExplorer';
+import { PythonLiveRunner } from './components/PythonLiveRunner';
 
 export default function App() {
   const [config, setConfig] = useState<PineConfig>(defaultPineConfig);
-  const [activeTab, setActiveTab] = useState<'code' | 'chart' | 'analytics' | 'guide'>('code');
+  const [activeTab, setActiveTab] = useState<MainTab>('python-code');
   const [copied, setCopied] = useState<boolean>(false);
 
   // Dynamically generated Pine Script v5 code based on config state
@@ -49,8 +51,10 @@ export default function App() {
     }));
   };
 
+  const isPineTab = activeTab.startsWith('pine-');
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       
       {/* Top Navbar */}
       <Navbar
@@ -64,50 +68,65 @@ export default function App() {
       />
 
       {/* Main Workspace Layout */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-hidden">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
         
-        {/* Left Side: Interactive Parameter Inputs (4 cols on lg) */}
-        <div className="lg:col-span-4 h-[650px] lg:h-auto">
-          <PineConfigPanel
-            config={config}
-            onChange={setConfig}
-          />
-        </div>
+        {/* Python Repository Explorer */}
+        {activeTab === 'python-code' && (
+          <PythonCodeExplorer onSwitchToRunner={() => setActiveTab('python-runner')} />
+        )}
 
-        {/* Right Side: Tab Viewports (8 cols on lg) */}
-        <div className="lg:col-span-8 h-[650px] lg:h-auto flex flex-col">
-          
-          {activeTab === 'code' && (
-            <PineCodeViewer
-              code={generatedPineCode}
-              onCopy={handleCopyCode}
-              onDownload={handleDownloadCode}
-              copied={copied}
-              scriptTitle={config.scriptTitle}
-            />
-          )}
+        {/* Python Live 24/7 Bot Terminal */}
+        {activeTab === 'python-runner' && (
+          <PythonLiveRunner />
+        )}
 
-          {activeTab === 'chart' && (
-            <InteractiveChartSimulator
-              config={config}
-            />
-          )}
+        {/* Pine Script v5 Generator & Simulators */}
+        {isPineTab && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left Side: Interactive Parameter Inputs */}
+            <div className="lg:col-span-4 min-h-[650px]">
+              <PineConfigPanel
+                config={config}
+                onChange={setConfig}
+              />
+            </div>
 
-          {activeTab === 'analytics' && (
-            <PerformanceBacktestStats
-              config={config}
-            />
-          )}
+            {/* Right Side: Tab Viewports */}
+            <div className="lg:col-span-8 min-h-[650px] flex flex-col">
+              {activeTab === 'pine-code' && (
+                <PineCodeViewer
+                  code={generatedPineCode}
+                  onCopy={handleCopyCode}
+                  onDownload={handleDownloadCode}
+                  copied={copied}
+                  scriptTitle={config.scriptTitle}
+                />
+              )}
 
-          {activeTab === 'guide' && (
-            <AlertSetupGuide
-              scriptTitle={config.scriptTitle}
-              onCopyCode={handleCopyCode}
-              copied={copied}
-            />
-          )}
-        </div>
+              {activeTab === 'pine-chart' && (
+                <InteractiveChartSimulator
+                  config={config}
+                />
+              )}
+
+              {activeTab === 'pine-analytics' && (
+                <PerformanceBacktestStats
+                  config={config}
+                />
+              )}
+
+              {activeTab === 'pine-guide' && (
+                <AlertSetupGuide
+                  scriptTitle={config.scriptTitle}
+                  onCopyCode={handleCopyCode}
+                  copied={copied}
+                />
+              )}
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
 }
+

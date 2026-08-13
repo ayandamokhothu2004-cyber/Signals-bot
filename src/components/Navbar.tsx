@@ -5,18 +5,19 @@ import {
   Bell, 
   Copy, 
   Download, 
-  Sparkles, 
-  Check, 
-  Sliders,
-  ShieldAlert,
-  Play
+  Terminal,
+  Play,
+  Cpu,
+  FileCode
 } from 'lucide-react';
 import { SCRIPT_PRESETS } from '../data/presets';
 import { PineConfig, ScriptPreset } from '../types';
 
+export type MainTab = 'python-code' | 'python-runner' | 'pine-code' | 'pine-chart' | 'pine-analytics' | 'pine-guide';
+
 interface NavbarProps {
-  activeTab: 'code' | 'chart' | 'analytics' | 'guide';
-  setActiveTab: (tab: 'code' | 'chart' | 'analytics' | 'guide') => void;
+  activeTab: MainTab;
+  setActiveTab: (tab: MainTab) => void;
   config: PineConfig;
   onApplyPreset: (preset: ScriptPreset) => void;
   onCopyCode: () => void;
@@ -40,97 +41,99 @@ export const Navbar: React.FC<NavbarProps> = ({
           
           {/* Logo & Branding */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-600 to-cyan-500 p-0.5 shadow-lg shadow-emerald-950/40">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-600 to-emerald-500 p-0.5 shadow-lg shadow-indigo-950/40">
               <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-                <Code2 className="w-5 h-5 text-emerald-400" />
+                <Terminal className="w-5 h-5 text-indigo-400" />
               </div>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-slate-100 tracking-tight leading-none">
-                  Pine Script <span className="text-emerald-400 font-mono">v5</span> Engine
+                <h1 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight leading-none">
+                  24/7 Quant Trading <span className="text-indigo-400 font-mono">Signal Bot</span>
                 </h1>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">
                   SIGNAL-ONLY
                 </span>
               </div>
-              <p className="text-xs text-slate-400 font-medium">TradingView Indicator Generator & Simulator</p>
+              <p className="text-xs text-slate-400 font-medium">Python Bot Engine & TradingView Pine Script v5 Generator</p>
             </div>
           </div>
 
-          {/* Navigation Tabs */}
-          <nav className="hidden md:flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800/80">
+          {/* Main Navigation Tabs */}
+          <nav className="hidden lg:flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800/80">
             <button
-              onClick={() => setActiveTab('code')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeTab === 'code'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
+              onClick={() => setActiveTab('python-code')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'python-code'
+                  ? 'bg-indigo-600 text-white shadow-sm font-bold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
             >
-              <Code2 className="w-4 h-4" />
-              Pine Script Code
+              <FileCode className="w-3.5 h-3.5" />
+              Python Bot Code
             </button>
 
             <button
-              onClick={() => setActiveTab('chart')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeTab === 'chart'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
+              onClick={() => setActiveTab('python-runner')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'python-runner'
+                  ? 'bg-emerald-600 text-white shadow-sm font-bold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
             >
-              <BarChart3 className="w-4 h-4" />
-              Interactive Chart Simulator
+              <Play className="w-3.5 h-3.5 fill-current" />
+              24/7 Live Terminal
+            </button>
+
+            <div className="h-4 w-[1px] bg-slate-800 mx-1" />
+
+            <button
+              onClick={() => setActiveTab('pine-code')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'pine-code'
+                  ? 'bg-emerald-500 text-slate-950 shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              Pine Script v5
             </button>
 
             <button
-              onClick={() => setActiveTab('analytics')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeTab === 'analytics'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
+              onClick={() => setActiveTab('pine-chart')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'pine-chart'
+                  ? 'bg-emerald-500 text-slate-950 shadow-sm font-bold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
             >
-              <Play className="w-4 h-4" />
-              Signal Analytics
+              <BarChart3 className="w-3.5 h-3.5" />
+              Chart Visualizer
             </button>
 
             <button
-              onClick={() => setActiveTab('guide')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeTab === 'guide'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
+              onClick={() => setActiveTab('pine-analytics')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'pine-analytics'
+                  ? 'bg-emerald-500 text-slate-950 shadow-sm font-bold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
             >
-              <Bell className="w-4 h-4" />
-              Alert Setup Guide
+              <Cpu className="w-3.5 h-3.5" />
+              Analytics
             </button>
           </nav>
 
-          {/* Actions & Presets */}
+          {/* Quick Actions */}
           <div className="flex items-center gap-2">
-            {/* Quick Presets Menu */}
-            <div className="relative group">
-              <select
-                onChange={(e) => {
-                  const preset = SCRIPT_PRESETS.find((p) => p.id === e.target.value);
-                  if (preset) onApplyPreset(preset);
-                }}
-                defaultValue=""
-                className="bg-slate-950 border border-slate-700/80 hover:border-slate-600 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer font-medium"
-              >
-                <option value="" disabled>⚡ Load Preset...</option>
-                {SCRIPT_PRESETS.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <button
+              onClick={() => setActiveTab('python-code')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 rounded-lg text-xs font-semibold border border-indigo-500/30 transition-all"
+            >
+              <Terminal className="w-3.5 h-3.5" />
+              View Python Repo
+            </button>
 
-            {/* Copy Button */}
             <button
               onClick={onCopyCode}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm ${
@@ -140,57 +143,49 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
               title="Copy complete Pine Script code"
             >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied!' : 'Copy Pine Script'}
-            </button>
-
-            {/* Download Button */}
-            <button
-              onClick={onDownloadCode}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition-colors"
-              title="Download Pine Script file (.sc)"
-            >
-              <Download className="w-4 h-4" />
+              <Copy className="w-3.5 h-3.5" />
+              {copied ? 'Copied Pine Script!' : 'Copy Pine Script'}
             </button>
           </div>
         </div>
 
         {/* Mobile Tab Navigation */}
-        <div className="flex md:hidden border-t border-slate-800 py-2 gap-1 overflow-x-auto">
+        <div className="flex lg:hidden border-t border-slate-800 py-2 gap-1 overflow-x-auto">
           <button
-            onClick={() => setActiveTab('code')}
+            onClick={() => setActiveTab('python-code')}
             className={`px-3 py-1 rounded-md text-xs whitespace-nowrap font-medium ${
-              activeTab === 'code' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+              activeTab === 'python-code' ? 'bg-indigo-600 text-white' : 'text-slate-400'
             }`}
           >
-            Code
+            Python Code
           </button>
           <button
-            onClick={() => setActiveTab('chart')}
+            onClick={() => setActiveTab('python-runner')}
             className={`px-3 py-1 rounded-md text-xs whitespace-nowrap font-medium ${
-              activeTab === 'chart' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+              activeTab === 'python-runner' ? 'bg-emerald-600 text-white' : 'text-slate-400'
             }`}
           >
-            Chart Visualizer
+            24/7 Live Terminal
           </button>
           <button
-            onClick={() => setActiveTab('analytics')}
+            onClick={() => setActiveTab('pine-code')}
             className={`px-3 py-1 rounded-md text-xs whitespace-nowrap font-medium ${
-              activeTab === 'analytics' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+              activeTab === 'pine-code' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
             }`}
           >
-            Analytics
+            Pine Script
           </button>
           <button
-            onClick={() => setActiveTab('guide')}
+            onClick={() => setActiveTab('pine-chart')}
             className={`px-3 py-1 rounded-md text-xs whitespace-nowrap font-medium ${
-              activeTab === 'guide' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+              activeTab === 'pine-chart' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
             }`}
           >
-            Alert Guide
+            Chart
           </button>
         </div>
       </div>
     </header>
   );
 };
+

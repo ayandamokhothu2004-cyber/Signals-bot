@@ -1,6 +1,6 @@
 {
-  "name": "Pine Script v5 Signal Indicator Studio",
-  "description": "Production-ready TradingView Pine Script v5 Signal Indicator generator, interactive chart previewer, and alert configurator.",
+  "name": "24/7 Python Trading Signal Bot Studio",
+  "description": "Production-ready 24/7 Python signal bot with multi-strategy confluence, HTF filters, Gemini AI sentiment analysis, Telegram/Discord alerts, SQLite tracking, and Pine Script v5 generator.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
