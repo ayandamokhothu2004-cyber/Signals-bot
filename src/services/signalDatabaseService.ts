@@ -27,7 +27,7 @@ export interface DbSignalRecord {
   journal?: TradeJournalEntry;
 }
 
-const STORAGE_KEY = 'sqlite_quant_signals_v2';
+const STORAGE_KEY = 'sqlite_quant_signals_v3';
 
 class SignalDatabaseService {
   private records: DbSignalRecord[] = [];
@@ -66,12 +66,12 @@ class SignalDatabaseService {
   private generateSeedData(): DbSignalRecord[] {
     const now = Date.now();
     const symbols = [
-      { sym: 'BTCUSD', base: 94850, dec: 2 },
+      { sym: 'BTCUSD', base: 96450, dec: 2 },
       { sym: 'ETHUSD', base: 3480, dec: 2 },
       { sym: 'SOLUSD', base: 198.4, dec: 2 },
-      { sym: 'EURUSD', base: 1.0865, dec: 4 },
-      { sym: 'GBPUSD', base: 1.2880, dec: 4 },
-      { sym: 'XAUUSD', base: 2658.4, dec: 2 },
+      { sym: 'EURUSD', base: 1.1525, dec: 4 },
+      { sym: 'GBPUSD', base: 1.3280, dec: 4 },
+      { sym: 'XAUUSD', base: 4385.5, dec: 2 },
       { sym: 'NVDA', base: 138.2, dec: 2 },
     ];
 

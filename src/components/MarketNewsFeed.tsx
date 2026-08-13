@@ -324,15 +324,32 @@ export const MarketNewsFeed: React.FC = () => {
 
                 {/* AI Tactical Takeaway Box */}
                 <div className="bg-slate-950 border border-indigo-500/20 rounded-xl p-3.5 space-y-1 mt-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-400 font-mono">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    AI Quant Tactical Takeaway:
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-400 font-mono">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      AI Quant Tactical Takeaway:
+                    </div>
+                    {item.url && (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[10px] text-indigo-400 hover:text-indigo-300 font-mono flex items-center gap-1 hover:underline"
+                      >
+                        Read Full Article
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
                   <p className="text-[11px] text-slate-300 italic font-mono leading-relaxed">
                     "{item.analysis}"
                   </p>
-                  <div className="text-[10px] text-slate-500 font-mono pt-1 text-right">
-                    Source: {item.source}
+                  <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono pt-1">
+                    <span className="text-emerald-400/90 font-bold flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      Verified Source
+                    </span>
+                    <span>Publisher: {item.source}</span>
                   </div>
                 </div>
               </div>

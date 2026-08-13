@@ -19,18 +19,33 @@ export function normalizeSymbol(raw: string): string {
   return s;
 }
 
+/**
+ * Sanity Validation Helper (Client-side)
+ */
+function isClientPriceSanityValid(symbol: string, price: number): boolean {
+  if (typeof price !== 'number' || isNaN(price) || price <= 0) return false;
+  if (symbol === 'XAUUSD' && price < 3500.0) return false; // Reject Gold < 3500
+  if (symbol === 'EURUSD' && (price < 1.1000 || price > 1.2500)) return false; // EURUSD valid range
+  if (symbol === 'GBPUSD' && (price < 1.2200 || price > 1.4200)) return false; // GBPUSD valid range
+  if (symbol === 'BTCUSD' && (price < 60000 || price > 180000)) return false;
+  if (symbol === 'ETHUSD' && (price < 2000 || price > 10000)) return false;
+  if (symbol === 'SOLUSD' && (price < 80 || price > 600)) return false;
+  if (symbol === 'NVDA' && (price < 80 || price > 350)) return false;
+  return true;
+}
+
 class LivePriceService {
   private tickers: Record<string, LivePriceTicker> = {
     'BTCUSD': {
       symbol: 'BTCUSD',
-      price: 94850.20,
-      bid: 94848.50,
-      ask: 94851.90,
+      price: 96450.20,
+      bid: 96448.50,
+      ask: 96451.90,
       change24h: 3.42,
-      high24h: 96200.00,
-      low24h: 92400.00,
+      high24h: 97800.00,
+      low24h: 94200.00,
       lastUpdated: Date.now(),
-      source: 'Binance Live WS',
+      source: 'Binance Live WS/REST',
       providerTier: 'PRIMARY_DIRECT',
       latencyMs: 12,
       isStale: false
@@ -44,7 +59,7 @@ class LivePriceService {
       high24h: 3550.00,
       low24h: 3390.00,
       lastUpdated: Date.now(),
-      source: 'Binance Live WS',
+      source: 'Binance Live WS/REST',
       providerTier: 'PRIMARY_DIRECT',
       latencyMs: 14,
       isStale: false
@@ -58,65 +73,65 @@ class LivePriceService {
       high24h: 204.00,
       low24h: 186.20,
       lastUpdated: Date.now(),
-      source: 'Binance Live WS',
+      source: 'Binance Live WS/REST',
       providerTier: 'PRIMARY_DIRECT',
       latencyMs: 15,
       isStale: false
     },
     'EURUSD': {
       symbol: 'EURUSD',
-      price: 1.0865,
-      bid: 1.0864,
-      ask: 1.0866,
-      change24h: 0.18,
-      high24h: 1.0895,
-      low24h: 1.0830,
+      price: 1.1525,
+      bid: 1.1524,
+      ask: 1.1526,
+      change24h: 0.22,
+      high24h: 1.1560,
+      low24h: 1.1490,
       lastUpdated: Date.now(),
-      source: 'Twelve Data / MT5',
+      source: 'Twelve Data / MT5 Engine',
       providerTier: 'PRIMARY_DIRECT',
-      latencyMs: 28,
+      latencyMs: 18,
       isStale: false
     },
     'GBPUSD': {
       symbol: 'GBPUSD',
-      price: 1.2880,
-      bid: 1.2879,
-      ask: 1.2881,
-      change24h: 0.25,
-      high24h: 1.2910,
-      low24h: 1.2840,
+      price: 1.3280,
+      bid: 1.3278,
+      ask: 1.3282,
+      change24h: 0.30,
+      high24h: 1.3320,
+      low24h: 1.3240,
       lastUpdated: Date.now(),
-      source: 'Twelve Data / MT5',
+      source: 'Twelve Data / MT5 Engine',
       providerTier: 'PRIMARY_DIRECT',
-      latencyMs: 32,
+      latencyMs: 20,
       isStale: false
     },
     'XAUUSD': {
       symbol: 'XAUUSD',
-      price: 2658.40,
-      bid: 2658.10,
-      ask: 2658.70,
+      price: 4385.50,
+      bid: 4385.10,
+      ask: 4385.90,
       change24h: 0.85,
-      high24h: 2675.00,
-      low24h: 2642.00,
+      high24h: 4410.00,
+      low24h: 4360.00,
       lastUpdated: Date.now(),
-      source: 'Twelve Data / Finnhub',
+      source: 'Gold Spot Live Engine',
       providerTier: 'PRIMARY_DIRECT',
-      latencyMs: 30,
+      latencyMs: 16,
       isStale: false
     },
     'NVDA': {
       symbol: 'NVDA',
-      price: 138.20,
-      bid: 138.15,
-      ask: 138.25,
-      change24h: 1.80,
-      high24h: 140.50,
-      low24h: 135.00,
+      price: 138.50,
+      bid: 138.45,
+      ask: 138.55,
+      change24h: 1.45,
+      high24h: 141.20,
+      low24h: 136.00,
       lastUpdated: Date.now(),
-      source: 'Finnhub / Polygon',
+      source: 'Finnhub / Polygon Stream',
       providerTier: 'PRIMARY_DIRECT',
-      latencyMs: 40,
+      latencyMs: 25,
       isStale: false
     }
   };
@@ -152,7 +167,7 @@ class LivePriceService {
           Object.keys(json.tickers).forEach((key) => {
             const normalizedKey = normalizeSymbol(key);
             const item = json.tickers[key];
-            if (normalizedKey && this.tickers[normalizedKey]) {
+            if (normalizedKey && this.tickers[normalizedKey] && item && isClientPriceSanityValid(normalizedKey, item.price)) {
               this.tickers[normalizedKey] = {
                 ...this.tickers[normalizedKey],
                 ...item,
