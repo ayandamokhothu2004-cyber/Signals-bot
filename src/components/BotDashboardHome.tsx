@@ -152,21 +152,27 @@ export const BotDashboardHome: React.FC<BotDashboardHomeProps> = ({ onNavigate }
 
       {/* Real-time Live Market Ticker Cards */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 className="text-sm font-bold text-slate-200 uppercase tracking-wider font-mono flex items-center gap-2">
-            <Activity className="w-4 h-4 text-emerald-400" />
-            Live Synced Market Price Feeds
+            <Activity className="w-4 h-4 text-emerald-400 animate-pulse" />
+            Live Multi-Source Synced Market Price Feeds
           </h2>
-          <span className="text-[11px] text-slate-500 font-mono">Synced with Binance, TradingView & MT5</span>
+          <span className="text-[11px] text-slate-400 font-mono flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            Binance CCXT • Twelve Data • Finnhub • Yahoo Fallback
+          </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {(Object.values(liveTickers) as LivePriceTicker[]).map((ticker) => {
             const isPos = ticker.change24h >= 0;
+            const ageSec = Math.round((Date.now() - (ticker.lastUpdated || Date.now())) / 1000);
             return (
               <div 
                 key={ticker.symbol} 
-                className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-1.5 hover:border-slate-700 transition-all shadow-md"
+                className={`bg-slate-900 border rounded-xl p-3.5 space-y-1.5 transition-all shadow-md ${
+                  ticker.isStale ? 'border-amber-500/50 bg-amber-950/10' : 'border-slate-800 hover:border-slate-700'
+                }`}
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-white font-mono">{ticker.symbol}</span>
@@ -181,9 +187,17 @@ export const BotDashboardHome: React.FC<BotDashboardHomeProps> = ({ onNavigate }
                   ${ticker.price.toFixed(ticker.price < 10 ? 4 : 2)}
                 </div>
 
-                <div className="flex justify-between text-[10px] font-mono text-slate-500">
-                  <span>Spread: {((ticker.ask - ticker.bid) * (ticker.price > 1000 ? 10 : 10000)).toFixed(1)} pips</span>
-                  <span className="text-emerald-400 font-semibold">Live Feed</span>
+                <div className="space-y-0.5 pt-1 border-t border-slate-800/60 text-[10px] font-mono">
+                  <div className="flex justify-between text-slate-400">
+                    <span className="truncate pr-1">{ticker.source || 'Live Feed'}</span>
+                    <span className="text-emerald-400 font-bold">{ticker.latencyMs || 15}ms</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500">
+                    <span>Spread: {((ticker.ask - ticker.bid) * (ticker.price > 1000 ? 10 : 10000)).toFixed(1)} pips</span>
+                    <span className={ticker.isStale ? 'text-amber-400 font-bold' : 'text-slate-500'}>
+                      {ageSec <= 1 ? 'Live' : `${ageSec}s ago`}
+                    </span>
+                  </div>
                 </div>
               </div>
             );

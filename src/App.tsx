@@ -7,6 +7,7 @@ import { PythonLiveRunner } from './components/PythonLiveRunner';
 import { InteractiveChartSimulator } from './components/InteractiveChartSimulator';
 import { SignalHistoryTable } from './components/SignalHistoryTable';
 import { PerformanceBacktestStats } from './components/PerformanceBacktestStats';
+import { MarketNewsFeed } from './components/MarketNewsFeed';
 
 export default function App() {
   const [config, setConfig] = useState<PineConfig>(defaultPineConfig);
@@ -52,6 +53,11 @@ export default function App() {
           <PerformanceBacktestStats
             config={config}
           />
+        )}
+
+        {/* 6. Real-time Market News & Macro Grounding Feed */}
+        {activeTab === 'news' && (
+          <MarketNewsFeed />
         )}
 
       </main>

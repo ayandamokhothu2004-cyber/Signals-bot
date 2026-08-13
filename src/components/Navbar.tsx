@@ -9,10 +9,11 @@ import {
   Bot, 
   SlidersHorizontal,
   Bell,
-  Sparkles
+  Sparkles,
+  Newspaper
 } from 'lucide-react';
 
-export type MainTab = 'home' | 'live-signals' | 'chart-simulator' | 'signal-history' | 'analytics';
+export type MainTab = 'home' | 'live-signals' | 'chart-simulator' | 'signal-history' | 'analytics' | 'news';
 
 interface NavbarProps {
   activeTab: MainTab;
@@ -112,6 +113,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <TrendingUp className="w-3.5 h-3.5" />
               Bot Performance
+            </button>
+
+            <button
+              onClick={() => setActiveTab('news')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'news'
+                  ? 'bg-rose-600 text-white shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+              }`}
+            >
+              <Newspaper className="w-3.5 h-3.5 text-rose-400" />
+              Market News
             </button>
           </nav>
 

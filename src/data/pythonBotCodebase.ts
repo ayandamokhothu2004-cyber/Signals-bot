@@ -9,6 +9,119 @@ export interface PythonFile {
 
 export const pythonFiles: PythonFile[] = [
   {
+    path: 'engine/data_provider.py',
+    filename: 'engine/data_provider.py',
+    category: 'engine',
+    language: 'python',
+    description: 'Hardened multi-source market data provider with CCXT, MetaTrader 5, Twelve Data, Finnhub, and Yahoo fallback cascade.',
+    content: `#!/usr/bin/env python3
+"""
+==============================================================================
+HARDENED MULTI-SOURCE MARKET DATA PROVIDER (PYTHON DATA LAYER)
+==============================================================================
+Features:
+- Crypto: CCXT Binance / Bybit (Real-time, free, highest priority)
+- Forex & Indices: MetaTrader 5 (MT5 Python package) if available
+- Multi-Asset Fallback: Twelve Data API, Finnhub API, Polygon.io
+- Last Resort: yfinance (marked as delayed)
+- Symbol Normalization (EURUSD, EUR/USD, BTCUSD, BTC/USDT, XAUUSD, NVDA)
+- Price Freshness Monitoring & Automatic Fallback Cascade
+==============================================================================
+"""
+
+import time
+import logging
+from typing import Dict, Any, Optional
+
+logger = logging.getLogger("DataProvider")
+
+try:
+    import ccxt
+    HAS_CCXT = True
+except ImportError:
+    HAS_CCXT = False
+
+try:
+    import MetaTrader5 as mt5
+    HAS_MT5 = True
+except ImportError:
+    HAS_MT5 = False
+
+try:
+    import requests
+    HAS_REQUESTS = True
+except ImportError:
+    HAS_REQUESTS = False
+
+try:
+    import yfinance as yf
+    HAS_YFINANCE = True
+except ImportError:
+    HAS_YFINANCE = False
+
+def normalize_symbol(raw_symbol: str) -> str:
+    if not raw_symbol:
+        return ""
+    clean = raw_symbol.upper().replace("/", "").replace("-", "").replace("_", "")
+    if clean in ["BTCUSDT", "BTCUSD"]:
+        return "BTCUSD"
+    if clean in ["ETHUSDT", "ETHUSD"]:
+        return "ETHUSD"
+    if clean in ["SOLUSDT", "SOLUSD"]:
+        return "SOLUSD"
+    if clean in ["EURUSD", "EURUSDX"]:
+        return "EURUSD"
+    if clean in ["GBPUSD", "GBPUSDX"]:
+        return "GBPUSD"
+    if clean in ["XAUUSD", "GOLD"]:
+        return "XAUUSD"
+    return clean
+
+class DataProvider:
+    def __init__(self, config: Dict[str, Any] = None):
+        self.config = config or {}
+        self.max_stale_seconds = self.config.get("max_stale_seconds", 15)
+        self.crypto_exchange_name = self.config.get("crypto_exchange", "binance")
+        self.use_mt5 = self.config.get("use_mt5", False)
+        self.twelve_data_key = self.config.get("twelve_data_api_key", "")
+        self.finnhub_key = self.config.get("finnhub_api_key", "")
+
+        self.ccxt_exchange = None
+        if HAS_CCXT:
+            try:
+                exchange_class = getattr(ccxt, self.crypto_exchange_name.lower(), ccxt.binance)
+                self.ccxt_exchange = exchange_class({'enableRateLimit': True, 'timeout': 5000})
+            except Exception as e:
+                logger.warning(f"[DataProvider] CCXT init error: {e}")
+
+        self.mt5_active = False
+        if self.use_mt5 and HAS_MT5:
+            try:
+                if mt5.initialize():
+                    self.mt5_active = True
+            except Exception as e:
+                logger.warning(f"[DataProvider] MT5 init error: {e}")
+
+        self.cache: Dict[str, Dict[str, Any]] = {}
+
+    def get_live_ticker(self, symbol: str) -> Dict[str, Any]:
+        norm_sym = normalize_symbol(symbol)
+        if norm_sym in ["BTCUSD", "ETHUSD", "SOLUSD"]:
+            t = self._fetch_ccxt_crypto(norm_sym)
+            if t: return t
+        if self.mt5_active and norm_sym in ["EURUSD", "GBPUSD", "XAUUSD"]:
+            t = self._fetch_mt5_ticker(norm_sym)
+            if t: return t
+        if self.twelve_data_key:
+            t = self._fetch_twelve_data(norm_sym)
+            if t: return t
+        if self.finnhub_key:
+            t = self._fetch_finnhub(norm_sym)
+            if t: return t
+        return self._fetch_yfinance_fallback(norm_sym)
+`
+  },
+  {
     path: 'main.py',
     filename: 'main.py',
     category: 'core',

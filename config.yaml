@@ -1,0 +1,84 @@
+# ==============================================================================
+# 24/7 QUANT SIGNAL BOT CONFIGURATION
+# ==============================================================================
+
+# Data Provider Configuration
+data_provider:
+  # Crypto exchange for CCXT (binance, bybit, okx, coinbase)
+  crypto_exchange: "binance"
+  
+  # MetaTrader 5 Integration (Set to true if MT5 terminal is running locally)
+  use_mt5: false
+  
+  # Max age of price ticks before flagging as STALE (in seconds)
+  max_stale_seconds: 15
+  
+  # API Keys for Forex / Multi-asset REST Data Providers
+  twelve_data_api_key: ""
+  finnhub_api_key: ""
+  polygon_api_key: ""
+
+# Assets & Timeframe Scanning Configuration
+scan:
+  symbols:
+    - "BTCUSD"
+    - "ETHUSD"
+    - "SOLUSD"
+    - "EURUSD"
+    - "GBPUSD"
+    - "XAUUSD"
+    - "NVDA"
+  timeframe: "15m"         # Lower timeframe for entry
+  htf_timeframe: "4h"      # Higher timeframe for trend filter
+  poll_interval_sec: 10    # Scanning frequency
+
+# Confluence Engine Thresholds
+confluence:
+  min_score: 70             # Minimum confluence score required to trigger alert (0-100)
+  weight_htf_trend: 25
+  weight_session_active: 15
+  weight_volume_filter: 20
+  weight_oscillator: 20
+  weight_trend_strength: 20
+
+# Active Market Session Filters
+sessions:
+  enabled: true
+  london:
+    enabled: true
+    start_utc: "07:00"
+    end_utc: "16:00"
+  new_york:
+    enabled: true
+    start_utc: "13:00"
+    end_utc: "22:00"
+
+# Gemini AI Grounded Market Sentiment
+ai:
+  enabled: true
+  model: "gemini-3.6-flash"
+  use_google_search_grounding: true
+
+# Risk Management
+risk:
+  risk_mode: "atr"         # atr | fixed_rr | percent
+  account_size: 10000.0
+  risk_percent_per_trade: 1.0 # 1.0%
+  sl_atr_multiplier: 1.5
+  tp1_rr: 1.5
+  tp2_rr: 2.5
+  tp3_rr: 4.0
+
+# Notifications (Telegram & Discord Alerts)
+notifications:
+  telegram:
+    enabled: false
+    bot_token: ""
+    chat_id: ""
+  discord:
+    enabled: false
+    webhook_url: ""
+
+# Database Persistence
+database:
+  path: "signals.db"

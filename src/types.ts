@@ -26,7 +26,24 @@ export interface LivePriceTicker {
   high24h: number;
   low24h: number;
   lastUpdated: number;
-  source: 'Binance Live' | 'TradingView / MT5 Feed';
+  source: string; // e.g. 'Binance Live WS', 'MetaTrader 5 Direct', 'Twelve Data REST', 'Finnhub REST', 'Polygon.io', 'Yahoo Finance (Fallback)'
+  providerTier?: 'PRIMARY_DIRECT' | 'SECONDARY_FALLBACK' | 'DELAYED';
+  latencyMs?: number;
+  isStale?: boolean;
+}
+
+export interface MarketNewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  category: 'Crypto' | 'Forex' | 'Macro' | 'Stocks' | 'All';
+  impact: 'HIGH' | 'MEDIUM' | 'LOW';
+  sentiment: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+  affectedSymbols: string[];
+  timestamp: string;
+  source: string;
+  analysis: string;
+  url?: string;
 }
 
 export interface InteractiveRrSetup {
@@ -178,6 +195,16 @@ export interface DashboardStats {
   currentHtfBias: string;
   currentScore: number;
   activeSession: string;
+}
+
+export interface TradeJournalEntry {
+  note: string;
+  tags: string[];
+  screenshots: string[]; // Base64 or image URLs
+  rating?: number; // 1 to 5 execution grade
+  updatedAt: number;
+  lessonsLearned?: string;
+  disciplineScore?: 'PERFECT' | 'MINOR_DEVIATION' | 'FOMO_VIOLATION';
 }
 
 export interface ScriptPreset {

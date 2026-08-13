@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { DbSignalRecord, signalDatabaseService } from '../services/signalDatabaseService';
 import { livePriceService } from '../services/livePriceService';
 import { LivePriceTicker, TradeStyle } from '../types';
+import { TradeJournalEditor } from './TradeJournalEditor';
 import { 
   Database, 
   Search, 
@@ -27,7 +28,11 @@ import {
   Layers, 
   Zap,
   Wallet,
-  Calculator
+  Calculator,
+  BookOpen,
+  Star,
+  Paperclip,
+  FileText
 } from 'lucide-react';
 
 export const SignalHistoryTable: React.FC = () => {
@@ -49,6 +54,7 @@ export const SignalHistoryTable: React.FC = () => {
 
   // Expanded Row State
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const [rowDrawerTabs, setRowDrawerTabs] = useState<Record<string, 'details' | 'journal'>>({});
 
   // Load signals from SQLite service
   const loadSignals = () => {
@@ -556,7 +562,24 @@ export const SignalHistoryTable: React.FC = () => {
                       >
                         {/* Signal ID & Time */}
                         <td className="py-3.5 px-4">
-                          <span className="font-bold text-slate-200 block">{sig.id}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-slate-200 block">{sig.id}</span>
+                            {sig.journal ? (
+                              <span 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedRowId(sig.id);
+                                  setRowDrawerTabs(prev => ({ ...prev, [sig.id]: 'journal' }));
+                                }}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded text-[9px] font-bold cursor-pointer hover:bg-purple-500/30 transition-colors"
+                                title="Journal Entry Attached - Click to view"
+                              >
+                                <BookOpen className="w-3 h-3 text-purple-400" />
+                                {sig.journal.screenshots?.length ? `${sig.journal.screenshots.length}📷` : ''}
+                                {sig.journal.rating ? `★${sig.journal.rating}` : ''}
+                              </span>
+                            ) : null}
+                          </div>
                           <span className="text-[10px] text-slate-500 block">{sig.timeStr}</span>
                         </td>
 
@@ -675,33 +698,132 @@ export const SignalHistoryTable: React.FC = () => {
                       {/* Expanded Row Detail Drawer */}
                       {isExpanded && (
                         <tr className="bg-slate-950/90 border-b border-slate-800">
-                          <td colSpan={10} className="p-4">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-sans">
-                              
-                              <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-1.5">
-                                <span className="font-bold text-indigo-400 uppercase tracking-wider block font-mono text-[10px]">
-                                  Execution Parameters
-                                </span>
-                                <div className="space-y-1 text-slate-300 font-mono text-[11px]">
-                                  <div><span className="text-slate-500">Confluence Score:</span> <span className="text-amber-400 font-bold">{sig.confluenceScore}/100</span></div>
-                                  <div><span className="text-slate-500">HTF Trend Bias:</span> <span className="text-emerald-400 font-bold">{sig.htfBias}</span></div>
-                                  <div><span className="text-slate-500">Trading Session:</span> <span className="text-slate-200">{sig.sessionName}</span></div>
-                                  <div><span className="text-slate-500">Target TP1:</span> <span className="text-emerald-400">${sig.tp1Price.toFixed(sig.entryPrice < 10 ? 4 : 2)}</span></div>
-                                  <div><span className="text-slate-500">Target TP2:</span> <span className="text-emerald-400">${sig.tp2Price.toFixed(sig.entryPrice < 10 ? 4 : 2)}</span></div>
-                                </div>
+                          <td colSpan={10} className="p-4 space-y-4">
+                            
+                            {/* Drawer Navigation Tabs */}
+                            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setRowDrawerTabs(prev => ({ ...prev, [sig.id]: 'details' }))}
+                                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-all ${
+                                    (rowDrawerTabs[sig.id] || 'details') === 'details'
+                                      ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
+                                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                                  }`}
+                                >
+                                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                                  Execution & AI Rationale
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => setRowDrawerTabs(prev => ({ ...prev, [sig.id]: 'journal' }))}
+                                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-all ${
+                                    rowDrawerTabs[sig.id] === 'journal'
+                                      ? 'bg-purple-600 text-white border border-purple-500 shadow-md'
+                                      : 'text-purple-300 hover:bg-purple-950/50 border border-purple-500/20'
+                                  }`}
+                                >
+                                  <BookOpen className="w-3.5 h-3.5 text-purple-300" />
+                                  Trading Journal & Screenshots
+                                  {sig.journal ? (
+                                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                                  ) : null}
+                                </button>
                               </div>
 
-                              <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-1.5 md:col-span-2">
-                                <span className="font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1 font-mono text-[10px]">
-                                  <Sparkles className="w-3.5 h-3.5" />
-                                  Gemini Grounded AI Rationale
-                                </span>
-                                <p className="text-slate-300 leading-relaxed">
-                                  {sig.aiRationale}
-                                </p>
-                              </div>
-
+                              <span className="text-[10px] text-slate-500 font-mono hidden sm:inline">
+                                Signal ID: {sig.id}
+                              </span>
                             </div>
+
+                            {/* Tab Content 1: Execution Details */}
+                            {(rowDrawerTabs[sig.id] || 'details') === 'details' ? (
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-sans">
+                                
+                                <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-1.5">
+                                  <span className="font-bold text-indigo-400 uppercase tracking-wider block font-mono text-[10px]">
+                                    Execution Parameters
+                                  </span>
+                                  <div className="space-y-1 text-slate-300 font-mono text-[11px]">
+                                    <div><span className="text-slate-500">Confluence Score:</span> <span className="text-amber-400 font-bold">{sig.confluenceScore}/100</span></div>
+                                    <div><span className="text-slate-500">HTF Trend Bias:</span> <span className="text-emerald-400 font-bold">{sig.htfBias}</span></div>
+                                    <div><span className="text-slate-500">Trading Session:</span> <span className="text-slate-200">{sig.sessionName}</span></div>
+                                    <div><span className="text-slate-500">Target TP1:</span> <span className="text-emerald-400">${sig.tp1Price.toFixed(sig.entryPrice < 10 ? 4 : 2)}</span></div>
+                                    <div><span className="text-slate-500">Target TP2:</span> <span className="text-emerald-400">${sig.tp2Price.toFixed(sig.entryPrice < 10 ? 4 : 2)}</span></div>
+                                  </div>
+                                </div>
+
+                                <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-1.5 md:col-span-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1 font-mono text-[10px]">
+                                      <Sparkles className="w-3.5 h-3.5" />
+                                      Gemini Grounded AI Rationale
+                                    </span>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setRowDrawerTabs(prev => ({ ...prev, [sig.id]: 'journal' }))}
+                                      className="text-[10px] text-purple-300 hover:text-white font-mono flex items-center gap-1 bg-purple-950/60 px-2.5 py-1 rounded-lg border border-purple-800/50 transition-colors"
+                                    >
+                                      <BookOpen className="w-3 h-3 text-purple-400" />
+                                      {sig.journal ? 'View/Edit Journal Note' : '+ Attach Journal Note & Screenshots'}
+                                    </button>
+                                  </div>
+
+                                  <p className="text-slate-300 leading-relaxed">
+                                    {sig.aiRationale}
+                                  </p>
+
+                                  {/* Attached Journal Preview Card if exists */}
+                                  {sig.journal && (
+                                    <div className="mt-3 pt-3 border-t border-slate-800 bg-slate-950/80 p-3 rounded-xl border border-purple-500/20 space-y-2">
+                                      <div className="flex items-center justify-between text-xs font-mono">
+                                        <span className="font-bold text-purple-300 flex items-center gap-1.5">
+                                          <BookOpen className="w-3.5 h-3.5 text-purple-400" />
+                                          Attached Trading Journal Note:
+                                        </span>
+                                        <div className="flex items-center gap-2">
+                                          {sig.journal.rating && (
+                                            <span className="text-amber-400 text-xs">
+                                              {'★'.repeat(sig.journal.rating)}
+                                            </span>
+                                          )}
+                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                            {sig.journal.disciplineScore || 'Journaled'}
+                                          </span>
+                                        </div>
+                                      </div>
+
+                                      <p className="text-slate-300 text-xs font-mono italic">
+                                        "{sig.journal.note}"
+                                      </p>
+
+                                      {sig.journal.tags && sig.journal.tags.length > 0 && (
+                                        <div className="flex flex-wrap gap-1 pt-1">
+                                          {sig.journal.tags.map(t => (
+                                            <span key={t} className="px-2 py-0.5 bg-purple-950/80 text-purple-300 border border-purple-800/50 rounded text-[10px] font-mono">
+                                              #{t}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+
+                              </div>
+                            ) : (
+                              /* Tab Content 2: Sub-component TradeJournalEditor */
+                              <TradeJournalEditor
+                                signal={sig}
+                                onSave={() => {
+                                  loadSignals();
+                                }}
+                              />
+                            )}
+
                           </td>
                         </tr>
                       )}

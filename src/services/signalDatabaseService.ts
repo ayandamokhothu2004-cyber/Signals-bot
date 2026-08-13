@@ -1,4 +1,4 @@
-import { SignalEvent, TradeStyle } from '../types';
+import { SignalEvent, TradeStyle, TradeJournalEntry } from '../types';
 import { livePriceService } from './livePriceService';
 
 export interface DbSignalRecord {
@@ -24,6 +24,7 @@ export interface DbSignalRecord {
   pnlDollars: number;
   pnlR: number;
   aiRationale: string;
+  journal?: TradeJournalEntry;
 }
 
 const STORAGE_KEY = 'sqlite_quant_signals_v2';
@@ -133,6 +134,30 @@ class SignalDatabaseService {
 
       const score = Math.floor(75 + Math.random() * 20);
 
+      // Seed sample journal entries for first two trades
+      let sampleJournal: TradeJournalEntry | undefined;
+      if (i === 1) {
+        sampleJournal = {
+          note: "Clean execution following London open liquidity sweep. Entry occurred right as 15m Supertrend turned green with high ADX confirmation.",
+          tags: ["A+ Setup", "London Open", "High Confluence"],
+          rating: 5,
+          disciplineScore: "PERFECT",
+          lessonsLearned: "Patience paid off waiting for the 15m candle close before entering.",
+          screenshots: [],
+          updatedAt: now - 3600000
+        };
+      } else if (i === 3) {
+        sampleJournal = {
+          note: "Entered slightly early before the full candle close due to FOMO. Price briefly moved into drawdown before hitting SL.",
+          tags: ["FOMO Entry", "Slippage", "Rule Violation"],
+          rating: 2,
+          disciplineScore: "FOMO_VIOLATION",
+          lessonsLearned: "Always wait for candle completion. Never market order on impulses.",
+          screenshots: [],
+          updatedAt: now - 7200000
+        };
+      }
+
       seed.push({
         id: `SQ_SIG_${1000 + i}`,
         timestamp,
@@ -155,11 +180,23 @@ class SignalDatabaseService {
         durationStr,
         pnlDollars,
         pnlR,
-        aiRationale: `${direction} ${tradeStyle.toUpperCase()} setup validated by institutional order flow sweep and multi-timeframe EMA alignment @ ${entryPrice.toFixed(symObj.dec)}.`
+        aiRationale: `${direction} ${tradeStyle.toUpperCase()} setup validated by institutional order flow sweep and multi-timeframe EMA alignment @ ${entryPrice.toFixed(symObj.dec)}.`,
+        journal: sampleJournal
       });
     }
 
     return seed;
+  }
+
+  public updateJournalEntry(id: string, journal: TradeJournalEntry) {
+    const idx = this.records.findIndex(r => r.id === id);
+    if (idx !== -1) {
+      this.records[idx] = {
+        ...this.records[idx],
+        journal
+      };
+      this.saveToStorage();
+    }
   }
 
   public getAllSignals(): DbSignalRecord[] {
