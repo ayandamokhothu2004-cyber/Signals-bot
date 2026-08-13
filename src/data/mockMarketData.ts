@@ -11,12 +11,13 @@ export interface SymbolAsset {
 }
 
 export const SYMBOL_ASSETS: SymbolAsset[] = [
-  { symbol: 'BTCUSD', name: 'Bitcoin / US Dollar (TV & MT5)', basePrice: 94850, volatility: 800, timeframe: '15m' },
-  { symbol: 'ETHUSD', name: 'Ethereum / US Dollar (TV & MT5)', basePrice: 3480, volatility: 45, timeframe: '15m' },
-  { symbol: 'SOLUSD', name: 'Solana / US Dollar (TV & MT5)', basePrice: 198.40, volatility: 3.5, timeframe: '15m' },
-  { symbol: 'EURUSD', name: 'Euro / US Dollar (TV & MT5)', basePrice: 1.0865, volatility: 0.0025, timeframe: '15m' },
-  { symbol: 'GBPUSD', name: 'British Pound / US Dollar', basePrice: 1.2880, volatility: 0.0035, timeframe: '15m' },
-  { symbol: 'XAUUSD', name: 'Gold / US Dollar (TV & MT5)', basePrice: 2658.40, volatility: 18.0, timeframe: '15m' },
+  { symbol: 'BTCUSD', name: 'Bitcoin / US Dollar (Binance CCXT)', basePrice: 96450, volatility: 600, timeframe: '15m' },
+  { symbol: 'ETHUSD', name: 'Ethereum / US Dollar (Binance CCXT)', basePrice: 3480, volatility: 35, timeframe: '15m' },
+  { symbol: 'SOLUSD', name: 'Solana / US Dollar (Binance CCXT)', basePrice: 198.40, volatility: 2.8, timeframe: '15m' },
+  { symbol: 'EURUSD', name: 'Euro / US Dollar (Twelve Data / Finnhub)', basePrice: 1.1525, volatility: 0.0018, timeframe: '15m' },
+  { symbol: 'GBPUSD', name: 'British Pound / US Dollar (Twelve Data / Finnhub)', basePrice: 1.3280, volatility: 0.0022, timeframe: '15m' },
+  { symbol: 'XAUUSD', name: 'Gold Spot / US Dollar (Twelve Data / Finnhub)', basePrice: 4385.50, volatility: 12.0, timeframe: '15m' },
+  { symbol: 'NVDA', name: 'NVIDIA Corp (Finnhub Stock Quote)', basePrice: 138.50, volatility: 1.8, timeframe: '15m' },
 ];
 
 export function generateCandlesticks(asset: SymbolAsset, count = 120): Candlestick[] {
@@ -168,15 +169,26 @@ export function simulateSignals(
       sellScore += config.weightTrendStrength;
     }
 
-    // Filter by HTF bias
-    const htfPassBuy = !config.useHtfFilter || c.htfBias === 'BULLISH';
-    const htfPassSell = !config.useHtfFilter || c.htfBias === 'BEARISH';
+    // Filter by HTF bias (strictly enforced)
+    const htfPassBuy = c.htfBias === 'BULLISH';
+    const htfPassSell = c.htfBias === 'BEARISH';
 
-    const validBuy = baseBuy && htfPassBuy && c.sessionActive && buyScore >= config.minConfluenceScore;
-    const validSell = baseSell && htfPassSell && c.sessionActive && sellScore >= config.minConfluenceScore;
+    const minScore = Math.max(80, config.minConfluenceScore || 85);
+
+    let validBuy = baseBuy && htfPassBuy && c.sessionActive && buyScore >= minScore;
+    let validSell = baseSell && htfPassSell && c.sessionActive && sellScore >= minScore;
+
+    // Reject conflicting Buy and Sell signals on the same bar
+    if (validBuy && validSell) {
+      if (buyScore >= sellScore) validSell = false;
+      else validBuy = false;
+    }
 
     // Process open signal price action checks
     if (openSignal) {
+      // If an open signal exists, do not allow triggering a new signal in either direction until closed
+      validBuy = false;
+      validSell = false;
       const atrEst = c.close * 0.008; // ATR estimate
       const risk = atrEst * config.slAtrMult;
 

@@ -83,8 +83,6 @@ export const InteractiveChartSimulator: React.FC<InteractiveChartSimulatorProps>
   const [rrEntry, setRrEntry] = useState<number>(lastPrice);
   const [rrSL, setRrSL] = useState<number>(lastPrice * 0.985);
   const [rrTP3, setRrTP3] = useState<number>(lastPrice * 1.045);
-  const [accountSize, setAccountSize] = useState<number>(10000);
-  const [riskPercent, setRiskPercent] = useState<number>(1.0);
 
   // Sync RR entry when symbol changes
   useEffect(() => {
@@ -189,12 +187,6 @@ export const InteractiveChartSimulator: React.FC<InteractiveChartSimulatorProps>
   const riskDist = Math.abs(rrEntry - rrSL);
   const rewardDist = Math.abs(rrTP3 - rrEntry);
   const calcRR = riskDist > 0 ? parseFloat((rewardDist / riskDist).toFixed(2)) : 0;
-  
-  const dollarRisk = (accountSize * riskPercent) / 100;
-  const positionSizeUnits = riskDist > 0 ? parseFloat((dollarRisk / riskDist).toFixed(asset.basePrice > 1000 ? 4 : 2)) : 0;
-  const dollarRewardTp3 = parseFloat((positionSizeUnits * rewardDist).toFixed(2));
-  const dollarRewardTp1 = parseFloat((dollarRewardTp3 * 0.33).toFixed(2));
-  const dollarRewardTp2 = parseFloat((dollarRewardTp3 * 0.66).toFixed(2));
 
   // Calculated TP1 & TP2 prices
   const calcTp1 = rrDirection === 'BUY' ? rrEntry + riskDist * 1.2 : rrEntry - riskDist * 1.2;
@@ -513,7 +505,7 @@ export const InteractiveChartSimulator: React.FC<InteractiveChartSimulatorProps>
                 strokeDasharray="4 2"
               />
               <text x={chartWidth - padding.right - 80} y={getY(calcTp1) - 3} fill="#86efac" fontSize="9" fontWeight="bold">
-                TP1: {calcTp1.toFixed(asset.basePrice < 10 ? 4 : 2)} (+${dollarRewardTp1})
+                TP1: {calcTp1.toFixed(asset.basePrice < 10 ? 4 : 2)} (+1.2 R)
               </text>
 
               <line
@@ -526,7 +518,7 @@ export const InteractiveChartSimulator: React.FC<InteractiveChartSimulatorProps>
                 strokeDasharray="4 2"
               />
               <text x={chartWidth - padding.right - 80} y={getY(calcTp2) - 3} fill="#4ade80" fontSize="9" fontWeight="bold">
-                TP2: {calcTp2.toFixed(asset.basePrice < 10 ? 4 : 2)} (+${dollarRewardTp2})
+                TP2: {calcTp2.toFixed(asset.basePrice < 10 ? 4 : 2)} (+2.2 R)
               </text>
 
               {/* Draggable Entry Line */}
@@ -571,7 +563,7 @@ export const InteractiveChartSimulator: React.FC<InteractiveChartSimulatorProps>
                   fill="#be123c"
                 />
                 <text x={padding.left + 18} y={getY(rrSL) + 4} fill="#ffffff" fontSize="10" fontWeight="bold">
-                  SL: {rrSL.toFixed(asset.basePrice < 10 ? 4 : 2)} (-${dollarRisk})
+                  SL: {rrSL.toFixed(asset.basePrice < 10 ? 4 : 2)} (-1.0 R)
                 </text>
               </g>
 
@@ -594,7 +586,7 @@ export const InteractiveChartSimulator: React.FC<InteractiveChartSimulatorProps>
                   fill="#15803d"
                 />
                 <text x={padding.left + 18} y={getY(rrTP3) + 4} fill="#ffffff" fontSize="10" fontWeight="bold">
-                  TP3 TARGET: {rrTP3.toFixed(asset.basePrice < 10 ? 4 : 2)} (+${dollarRewardTp3})
+                  TP3 TARGET: {rrTP3.toFixed(asset.basePrice < 10 ? 4 : 2)} (+{calcRR} R)
                 </text>
               </g>
             </g>

@@ -21,13 +21,12 @@ export interface DbSignalRecord {
   sessionName: string;
   durationMinutes: number;
   durationStr: string;
-  pnlDollars: number;
   pnlR: number;
   aiRationale: string;
   journal?: TradeJournalEntry;
 }
 
-const STORAGE_KEY = 'sqlite_quant_signals_v3';
+const STORAGE_KEY = 'sqlite_quant_signals_v4';
 
 class SignalDatabaseService {
   private records: DbSignalRecord[] = [];
@@ -108,22 +107,18 @@ class SignalDatabaseService {
 
       let exitPrice: number | undefined;
       let pnlR = 0;
-      let pnlDollars = 0;
       let durationMinutes = Math.floor(Math.random() * (tradeStyle === 'scalp' ? 35 : tradeStyle === 'swing' ? 480 : 120)) + 12;
 
       if (status === 'WIN') {
         pnlR = parseFloat((1.8 + Math.random() * 1.7).toFixed(2));
-        pnlDollars = parseFloat((pnlR * 125 + Math.random() * 50).toFixed(2));
         exitPrice = direction === 'BUY' ? entryPrice + riskDist * pnlR : entryPrice - riskDist * pnlR;
       } else if (status === 'LOSS' || status === 'SL_HIT') {
         pnlR = -1.0;
-        pnlDollars = -125.0;
         exitPrice = slPrice;
       } else {
         // OPEN position
         durationMinutes = Math.floor((now - timestamp) / (60 * 1000));
-        pnlR = parseFloat(((Math.random() - 0.3) * 1.2).toFixed(2));
-        pnlDollars = parseFloat((pnlR * 125).toFixed(2));
+        pnlR = parseFloat(((Math.random() - 0.2) * 1.2).toFixed(2));
       }
 
       if (exitPrice) exitPrice = parseFloat(exitPrice.toFixed(symObj.dec));
@@ -132,7 +127,8 @@ class SignalDatabaseService {
         ? `${Math.floor(durationMinutes / 60)}h ${durationMinutes % 60}m`
         : `${durationMinutes} mins`;
 
-      const score = Math.floor(75 + Math.random() * 20);
+      // High confluence score enforcement (85%+)
+      const score = Math.floor(85 + Math.random() * 12);
 
       // Seed sample journal entries for first two trades
       let sampleJournal: TradeJournalEntry | undefined;
@@ -178,9 +174,8 @@ class SignalDatabaseService {
         sessionName: i % 3 === 0 ? 'London Session' : i % 3 === 1 ? 'New York Session' : 'Asian Overlap',
         durationMinutes,
         durationStr,
-        pnlDollars,
         pnlR,
-        aiRationale: `${direction} ${tradeStyle.toUpperCase()} setup validated by institutional order flow sweep and multi-timeframe EMA alignment @ ${entryPrice.toFixed(symObj.dec)}.`,
+        aiRationale: `${direction} ${tradeStyle.toUpperCase()} setup with ${score}% confluence validated by multi-timeframe EMA alignment @ ${entryPrice.toFixed(symObj.dec)}.`,
         journal: sampleJournal
       });
     }
@@ -223,8 +218,8 @@ class SignalDatabaseService {
 
     if (q.includes('ORDER BY TIMESTAMP DESC') || q.includes('ORDER BY ID DESC')) {
       result.sort((a, b) => b.timestamp - a.timestamp);
-    } else if (q.includes('ORDER BY PNL')) {
-      result.sort((a, b) => b.pnlDollars - a.pnlDollars);
+    } else if (q.includes('ORDER BY PNL') || q.includes('ORDER BY SCORE')) {
+      result.sort((a, b) => b.confluenceScore - a.confluenceScore);
     }
 
     return result;
@@ -260,9 +255,8 @@ class SignalDatabaseService {
         sessionName: sig.sessionName || 'London',
         durationMinutes: 18,
         durationStr: '18 mins',
-        pnlDollars: sig.realizedR ? sig.realizedR * 125 : 225.0,
         pnlR: sig.realizedR || 1.8,
-        aiRationale: sig.aiAnalysis?.rationale || `${sig.direction} signal dispatched automatically by Python Quantitative Bot Engine.`
+        aiRationale: sig.aiAnalysis?.rationale || `${sig.direction} signal (${sig.confluenceScore}% confluence) dispatched automatically by Python Quantitative Bot Engine.`
       };
     }
 

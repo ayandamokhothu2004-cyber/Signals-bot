@@ -53,13 +53,6 @@ export interface InteractiveRrSetup {
   tp1Price: number;
   tp2Price: number;
   tp3Price: number;
-  accountSize: number;
-  riskPercent: number; // e.g. 1.0 = 1%
-  positionSizeUnits: number;
-  dollarRisk: number;
-  dollarRewardTp1: number;
-  dollarRewardTp2: number;
-  dollarRewardTp3: number;
   riskRewardRatio: number;
   estimatedWinProbability: number; // %
 }
