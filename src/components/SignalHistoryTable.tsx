@@ -246,14 +246,14 @@ export const SignalHistoryTable: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-xl font-bold text-white tracking-tight">
-                  SQLite Signal History & Execution Database
+                  Quantitative Signal History & Capital Simulator
                 </h2>
                 <span className="px-2.5 py-0.5 text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full font-mono">
-                  PERSISTENT SQL
+                  LIVE SYNCED
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                Persistent log of all quantitative signals synchronized with live market prices, win/loss duration tracking, and Gemini AI rationale.
+                Real-time log of all quantitative signals synchronized with live market feeds, win/loss duration tracking, and Gemini AI rationale.
               </p>
             </div>
           </div>
@@ -280,8 +280,8 @@ export const SignalHistoryTable: React.FC = () => {
                   : 'bg-slate-800 hover:bg-slate-700 text-purple-300 border-purple-500/30'
               }`}
             >
-              <Terminal className="w-4 h-4" />
-              {showSqlConsole ? 'Hide SQL Console' : 'Run SQL Query'}
+              <SlidersHorizontal className="w-4 h-4" />
+              {showSqlConsole ? 'Hide Query Bar' : 'Advanced Query Bar'}
             </button>
 
             <button
@@ -295,10 +295,10 @@ export const SignalHistoryTable: React.FC = () => {
             <button
               onClick={handleResetSeed}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-bold border border-slate-700 transition-all"
-              title="Reset sample seed data in SQLite database"
+              title="Reset sample signal log"
             >
               <RefreshCw className="w-4 h-4" />
-              Reset DB
+              Reset Signals
             </button>
           </div>
         </div>
@@ -420,7 +420,17 @@ export const SignalHistoryTable: React.FC = () => {
       </div>
 
       {/* Search & Filter Toolbar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 shadow-lg">
+        <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+          <span className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono flex items-center gap-2">
+            <Filter className="w-3.5 h-3.5 text-indigo-400" />
+            Signal Search & Multi-Timeframe Filter Bar
+          </span>
+          <span className="text-[11px] text-slate-400 font-mono">
+            Showing <strong className="text-white">{filteredSignals.length}</strong> of {signals.length} Signals
+          </span>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3">
           
           {/* Text Search Input */}
@@ -430,8 +440,8 @@ export const SignalHistoryTable: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Symbol, ID or Rationale..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              placeholder="Search Symbol (BTC, EUR...), ID or AI Rationale..."
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-9 pr-3 py-1.5 text-xs font-medium text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
             />
           </div>
 
@@ -440,55 +450,55 @@ export const SignalHistoryTable: React.FC = () => {
             <select
               value={selectedSymbol}
               onChange={(e) => setSelectedSymbol(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors"
             >
               <option value="ALL">All Assets</option>
-              <option value="BTCUSD">BTCUSD</option>
-              <option value="ETHUSD">ETHUSD</option>
-              <option value="SOLUSD">SOLUSD</option>
-              <option value="EURUSD">EURUSD</option>
-              <option value="GBPUSD">GBPUSD</option>
-              <option value="XAUUSD">XAUUSD</option>
-              <option value="NVDA">NVDA</option>
+              <option value="BTCUSD">BTCUSD (Bitcoin)</option>
+              <option value="ETHUSD">ETHUSD (Ethereum)</option>
+              <option value="SOLUSD">SOLUSD (Solana)</option>
+              <option value="EURUSD">EURUSD (Forex Euro)</option>
+              <option value="GBPUSD">GBPUSD (Forex Cable)</option>
+              <option value="XAUUSD">XAUUSD (Gold Spot)</option>
+              <option value="NVDA">NVDA (Nvidia Corp)</option>
             </select>
           </div>
 
-          {/* Trade Style Filter */}
+          {/* Timeframe / Trade Style Filter */}
           <div>
             <select
               value={selectedTradeStyle}
               onChange={(e) => setSelectedTradeStyle(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors"
             >
-              <option value="ALL">All Styles</option>
-              <option value="scalp">⚡ Scalp (5m)</option>
-              <option value="day">📈 Day Trade (15m)</option>
-              <option value="swing">🌊 Swing (4h)</option>
+              <option value="ALL">All Timeframes</option>
+              <option value="scalp">⚡ Scalp (5m Timeframe)</option>
+              <option value="day">📈 Day Trade (15m Timeframe)</option>
+              <option value="swing">🌊 Swing (4h Timeframe)</option>
             </select>
           </div>
 
-          {/* Status Filter */}
+          {/* Status Filter (Win, Loss, Active) */}
           <div>
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors"
             >
               <option value="ALL">All Statuses</option>
-              <option value="WIN">🎯 Wins Only</option>
-              <option value="LOSS">🛑 Losses Only</option>
-              <option value="OPEN">⏳ Open Positions</option>
+              <option value="WIN">🎯 Win Signals</option>
+              <option value="LOSS">🛑 Loss Signals</option>
+              <option value="OPEN">⏳ Active Open</option>
             </select>
           </div>
 
-          {/* Direction Filter */}
+          {/* Order Direction Filter */}
           <div>
             <select
               value={selectedDirection}
               onChange={(e) => setSelectedDirection(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors"
             >
-              <option value="ALL">BUY & SELL</option>
+              <option value="ALL">All Orders (BUY & SELL)</option>
               <option value="BUY">🟢 BUY / LONG</option>
               <option value="SELL">🔴 SELL / SHORT</option>
             </select>
@@ -502,16 +512,16 @@ export const SignalHistoryTable: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-950 text-[11px] font-mono text-slate-400 uppercase tracking-wider border-b border-slate-800">
-                <th className="py-3 px-4">Signal ID / Time</th>
-                <th className="py-3 px-4">Asset & Style</th>
-                <th className="py-3 px-4">Direction</th>
-                <th className="py-3 px-4">Entry Price</th>
-                <th className="py-3 px-4">Live Market Price</th>
-                <th className="py-3 px-4">SL / TP3 Targets</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Duration</th>
-                <th className="py-3 px-4 text-right">Realized PnL</th>
-                <th className="py-3 px-4 text-center">Details</th>
+                <th className="py-3.5 px-4">Signal ID / Time</th>
+                <th className="py-3.5 px-4">Asset & Timeframe</th>
+                <th className="py-3.5 px-4">Direction</th>
+                <th className="py-3.5 px-4">Entry Price</th>
+                <th className="py-3.5 px-4">Live Market Price</th>
+                <th className="py-3.5 px-4">SL / TP Targets</th>
+                <th className="py-3.5 px-4">Status Badge</th>
+                <th className="py-3.5 px-4">Duration</th>
+                <th className="py-3.5 px-4 text-right">Realized PnL</th>
+                <th className="py-3.5 px-4 text-center">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80 text-xs font-mono">
@@ -519,7 +529,7 @@ export const SignalHistoryTable: React.FC = () => {
                 <tr>
                   <td colSpan={10} className="py-12 text-center text-slate-500 font-sans">
                     <Database className="w-8 h-8 mx-auto text-slate-600 mb-2" />
-                    No signals found matching the selected SQLite query filters.
+                    No signals found matching your search and timeframe filters.
                   </td>
                 </tr>
               ) : (
@@ -545,16 +555,16 @@ export const SignalHistoryTable: React.FC = () => {
                         }`}
                       >
                         {/* Signal ID & Time */}
-                        <td className="py-3 px-4">
+                        <td className="py-3.5 px-4">
                           <span className="font-bold text-slate-200 block">{sig.id}</span>
                           <span className="text-[10px] text-slate-500 block">{sig.timeStr}</span>
                         </td>
 
                         {/* Asset & Trade Style */}
-                        <td className="py-3 px-4">
+                        <td className="py-3.5 px-4">
                           <div className="flex items-center gap-1.5">
                             <span className="font-bold text-white text-sm">{sig.symbol}</span>
-                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase font-mono ${
                               sig.tradeStyle === 'scalp' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
                               sig.tradeStyle === 'swing' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' :
                               'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
@@ -565,8 +575,8 @@ export const SignalHistoryTable: React.FC = () => {
                         </td>
 
                         {/* Direction */}
-                        <td className="py-3 px-4">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${
+                        <td className="py-3.5 px-4">
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-extrabold ${
                             isBuy ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                           }`}>
                             {isBuy ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
@@ -575,12 +585,12 @@ export const SignalHistoryTable: React.FC = () => {
                         </td>
 
                         {/* Entry Price */}
-                        <td className="py-3 px-4 font-semibold text-slate-200">
+                        <td className="py-3.5 px-4 font-semibold text-slate-200">
                           ${sig.entryPrice.toFixed(sig.entryPrice < 10 ? 4 : 2)}
                         </td>
 
                         {/* Live Market Price (Matched Real Time) */}
-                        <td className="py-3 px-4">
+                        <td className="py-3.5 px-4">
                           <div className="flex flex-col">
                             <div className="flex items-center gap-1.5">
                               <span className="font-bold text-white">${currentLivePrice.toFixed(currentLivePrice < 10 ? 4 : 2)}</span>
@@ -596,35 +606,35 @@ export const SignalHistoryTable: React.FC = () => {
                         </td>
 
                         {/* SL / TP3 */}
-                        <td className="py-3 px-4">
+                        <td className="py-3.5 px-4">
                           <div className="text-[11px] space-y-0.5">
                             <span className="text-rose-400 block">SL: ${sig.slPrice.toFixed(sig.slPrice < 10 ? 4 : 2)}</span>
                             <span className="text-emerald-400 block">TP3: ${sig.tp3Price.toFixed(sig.tp3Price < 10 ? 4 : 2)}</span>
                           </div>
                         </td>
 
-                        {/* Status */}
-                        <td className="py-3 px-4">
+                        {/* Enhanced Status Badges: Win, Loss, Active */}
+                        <td className="py-3.5 px-4">
                           {isOpen ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 rounded text-[10px] font-bold animate-pulse">
-                              <Clock className="w-3 h-3" />
-                              OPEN
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 rounded-full text-[11px] font-bold font-mono animate-pulse shadow-sm shadow-cyan-950">
+                              <Activity className="w-3.5 h-3.5" />
+                              Active
                             </span>
                           ) : isWin ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-bold">
-                              <CheckCircle2 className="w-3 h-3" />
-                              WIN ({sig.status})
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full text-[11px] font-bold font-mono shadow-sm shadow-emerald-950">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                              Win ({sig.status})
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-500/15 text-rose-400 border border-rose-500/30 rounded text-[10px] font-bold">
-                              <XCircle className="w-3 h-3" />
-                              LOSS ({sig.status})
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-500/15 text-rose-400 border border-rose-500/30 rounded-full text-[11px] font-bold font-mono shadow-sm shadow-rose-950">
+                              <XCircle className="w-3.5 h-3.5 text-rose-400" />
+                              Loss ({sig.status})
                             </span>
                           )}
                         </td>
 
                         {/* Trade Duration */}
-                        <td className="py-3 px-4 text-slate-300">
+                        <td className="py-3.5 px-4 text-slate-300">
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3 text-slate-500" />
                             {sig.durationStr}

@@ -1,6 +1,6 @@
 {
-  "name": "24/7 Python Trading Signal Bot Studio",
-  "description": "Production-ready 24/7 Python signal bot with multi-strategy confluence, HTF filters, Gemini AI sentiment analysis, Telegram/Discord alerts, SQLite tracking, and Pine Script v5 generator.",
+  "name": "ApexQuant Trading Signal Bot",
+  "description": "Production-ready 24/7 automated quantitative trading signal bot platform featuring live market tickers, high-confluence signal radar, interactive chart visualizer, custom capital simulator, and signal history log with color-coded status badges.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

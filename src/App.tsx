@@ -1,139 +1,71 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState, useMemo } from 'react';
-import { PineConfig, ScriptPreset } from './types';
-import { defaultPineConfig, generatePineScriptCode } from './pineScriptGenerator';
+import React, { useState } from 'react';
+import { PineConfig } from './types';
+import { defaultPineConfig } from './pineScriptGenerator';
 import { Navbar, MainTab } from './components/Navbar';
-import { PineConfigPanel } from './components/PineConfigPanel';
-import { PineCodeViewer } from './components/PineCodeViewer';
-import { InteractiveChartSimulator } from './components/InteractiveChartSimulator';
-import { PerformanceBacktestStats } from './components/PerformanceBacktestStats';
-import { AlertSetupGuide } from './components/AlertSetupGuide';
-import { PythonCodeExplorer } from './components/PythonCodeExplorer';
+import { BotDashboardHome } from './components/BotDashboardHome';
 import { PythonLiveRunner } from './components/PythonLiveRunner';
+import { InteractiveChartSimulator } from './components/InteractiveChartSimulator';
 import { SignalHistoryTable } from './components/SignalHistoryTable';
+import { PerformanceBacktestStats } from './components/PerformanceBacktestStats';
 
 export default function App() {
   const [config, setConfig] = useState<PineConfig>(defaultPineConfig);
-  const [activeTab, setActiveTab] = useState<MainTab>('python-code');
-  const [copied, setCopied] = useState<boolean>(false);
-
-  // Dynamically generated Pine Script v5 code based on config state
-  const generatedPineCode = useMemo(() => {
-    return generatePineScriptCode(config);
-  }, [config]);
-
-  // Copy code handler
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(generatedPineCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  };
-
-  // Download .sc file handler
-  const handleDownloadCode = () => {
-    const element = document.createElement('a');
-    const file = new Blob([generatedPineCode], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    element.download = `${config.scriptTitle.replace(/\s+/g, '_')}_v5.sc`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-  };
-
-  // Preset applicator
-  const handleApplyPreset = (preset: ScriptPreset) => {
-    setConfig((prev) => ({
-      ...prev,
-      ...preset.config,
-    }));
-  };
-
-  const isPineTab = activeTab.startsWith('pine-');
+  const [activeTab, setActiveTab] = useState<MainTab>('home');
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       
-      {/* Top Navbar */}
+      {/* Top Main Application Navigation Bar */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        config={config}
-        onApplyPreset={handleApplyPreset}
-        onCopyCode={handleCopyCode}
-        onDownloadCode={handleDownloadCode}
-        copied={copied}
       />
 
-      {/* Main Workspace Layout */}
+      {/* Main Workspace Layout Viewport */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6">
         
-        {/* Python Repository Explorer */}
-        {activeTab === 'python-code' && (
-          <PythonCodeExplorer onSwitchToRunner={() => setActiveTab('python-runner')} />
+        {/* 1. Home Dashboard Page */}
+        {activeTab === 'home' && (
+          <BotDashboardHome onNavigate={(tab: MainTab) => setActiveTab(tab)} />
         )}
 
-        {/* Python Live 24/7 Bot Terminal */}
-        {activeTab === 'python-runner' && (
+        {/* 2. Live Signal Execution Terminal */}
+        {activeTab === 'live-signals' && (
           <PythonLiveRunner />
         )}
 
-        {/* SQLite Signal History Database */}
+        {/* 3. Interactive Chart Visualizer */}
+        {activeTab === 'chart-simulator' && (
+          <InteractiveChartSimulator
+            config={config}
+            onConfigChange={setConfig}
+          />
+        )}
+
+        {/* 4. Signal History & Custom Capital Simulator Table */}
         {activeTab === 'signal-history' && (
           <SignalHistoryTable />
         )}
 
-        {/* Pine Script v5 Generator & Simulators */}
-        {isPineTab && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left Side: Interactive Parameter Inputs */}
-            <div className="lg:col-span-4 min-h-[650px]">
-              <PineConfigPanel
-                config={config}
-                onChange={setConfig}
-              />
-            </div>
-
-            {/* Right Side: Tab Viewports */}
-            <div className="lg:col-span-8 min-h-[650px] flex flex-col">
-              {activeTab === 'pine-code' && (
-                <PineCodeViewer
-                  code={generatedPineCode}
-                  onCopy={handleCopyCode}
-                  onDownload={handleDownloadCode}
-                  copied={copied}
-                  scriptTitle={config.scriptTitle}
-                />
-              )}
-
-              {activeTab === 'pine-chart' && (
-                <InteractiveChartSimulator
-                  config={config}
-                  onConfigChange={setConfig}
-                />
-              )}
-
-              {activeTab === 'pine-analytics' && (
-                <PerformanceBacktestStats
-                  config={config}
-                />
-              )}
-
-              {activeTab === 'pine-guide' && (
-                <AlertSetupGuide
-                  scriptTitle={config.scriptTitle}
-                  onCopyCode={handleCopyCode}
-                  copied={copied}
-                />
-              )}
-            </div>
-          </div>
+        {/* 5. Quantitative Bot Performance & Strategy Analytics */}
+        {activeTab === 'analytics' && (
+          <PerformanceBacktestStats
+            config={config}
+          />
         )}
+
       </main>
+
+      {/* Modern App Footer */}
+      <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500 font-mono">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span>ApexQuant Trading Signal Bot • 24/7 Automated Confluence Platform</span>
+          <div className="flex items-center gap-4 text-slate-400">
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-400" /> Binance / TV Feed Active</span>
+            <span>Gemini AI Grounded</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
-
