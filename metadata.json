@@ -1,0 +1,6 @@
+{
+  "name": "Pine Script v5 Signal Indicator Studio",
+  "description": "Production-ready TradingView Pine Script v5 Signal Indicator generator, interactive chart previewer, and alert configurator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
