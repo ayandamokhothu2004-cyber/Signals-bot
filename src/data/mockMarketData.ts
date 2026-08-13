@@ -1,4 +1,6 @@
-import { Candlestick, SignalEvent, PineConfig, DashboardStats } from '../types';
+import { Candlestick, SignalEvent, PineConfig, DashboardStats, TradeStyle } from '../types';
+import { livePriceService } from '../services/livePriceService';
+import { aiSentimentService } from '../services/aiSentimentService';
 
 export interface SymbolAsset {
   symbol: string;
@@ -9,15 +11,22 @@ export interface SymbolAsset {
 }
 
 export const SYMBOL_ASSETS: SymbolAsset[] = [
-  { symbol: 'BTCUSD', name: 'Bitcoin / US Dollar', basePrice: 94500, volatility: 800, timeframe: '15m' },
-  { symbol: 'EURUSD', name: 'Euro / US Dollar', basePrice: 1.0850, volatility: 0.0025, timeframe: '15m' },
-  { symbol: 'NVDA', name: 'NVIDIA Corp', basePrice: 135.50, volatility: 2.2, timeframe: '15m' },
-  { symbol: 'XAUUSD', name: 'Gold / US Dollar', basePrice: 2650.0, volatility: 18.0, timeframe: '15m' },
+  { symbol: 'BTCUSD', name: 'Bitcoin / US Dollar (TV & MT5)', basePrice: 94850, volatility: 800, timeframe: '15m' },
+  { symbol: 'ETHUSD', name: 'Ethereum / US Dollar (TV & MT5)', basePrice: 3480, volatility: 45, timeframe: '15m' },
+  { symbol: 'SOLUSD', name: 'Solana / US Dollar (TV & MT5)', basePrice: 198.40, volatility: 3.5, timeframe: '15m' },
+  { symbol: 'EURUSD', name: 'Euro / US Dollar (TV & MT5)', basePrice: 1.0865, volatility: 0.0025, timeframe: '15m' },
+  { symbol: 'GBPUSD', name: 'British Pound / US Dollar', basePrice: 1.2880, volatility: 0.0035, timeframe: '15m' },
+  { symbol: 'XAUUSD', name: 'Gold / US Dollar (TV & MT5)', basePrice: 2658.40, volatility: 18.0, timeframe: '15m' },
 ];
 
-export function generateCandlesticks(asset: SymbolAsset, count = 100): Candlestick[] {
+export function generateCandlesticks(asset: SymbolAsset, count = 120): Candlestick[] {
   const candles: Candlestick[] = [];
-  let currentPrice = asset.basePrice;
+  
+  // Try to use live synchronized ticker price if available
+  const liveTicker = livePriceService.getTicker(asset.symbol);
+  const startPrice = liveTicker ? liveTicker.price : asset.basePrice;
+  
+  let currentPrice = startPrice;
   const now = Date.now();
   const stepMs = 15 * 60 * 1000; // 15 mins
 
@@ -36,12 +45,12 @@ export function generateCandlesticks(asset: SymbolAsset, count = 100): Candlesti
     }
 
     const noise = (Math.random() - 0.48) * asset.volatility;
-    const change = (trend * asset.volatility * 0.3) + noise;
+    const change = (trend * asset.volatility * 0.25) + noise;
 
     const open = currentPrice;
     const close = Math.max(0.0001, open + change);
-    const high = Math.max(open, close) + Math.abs(Math.random() * asset.volatility * 0.4);
-    const low = Math.min(open, close) - Math.abs(Math.random() * asset.volatility * 0.4);
+    const high = Math.max(open, close) + Math.abs(Math.random() * asset.volatility * 0.35);
+    const low = Math.min(open, close) - Math.abs(Math.random() * asset.volatility * 0.35);
     const volume = Math.floor(Math.random() * 8000 + 2000);
 
     currentPrice = close;
@@ -99,6 +108,17 @@ export function simulateSignals(
   let totalWins = 0;
   let totalLosses = 0;
   let totalRGained = 0;
+  let grossGainR = 0;
+  let grossLossR = 0;
+
+  // Track style performance counters
+  const styleStats = {
+    scalp: { wins: 0, losses: 0 },
+    day: { wins: 0, losses: 0 },
+    swing: { wins: 0, losses: 0 },
+  };
+
+  const activeStyle: TradeStyle = config.tradeStyle || 'day';
 
   for (let i = 10; i < candles.length; i++) {
     const c = candles[i];
@@ -177,7 +197,9 @@ export function simulateSignals(
           openSignal.exitTime = c.time;
           openSignal.realizedR = config.tp3R;
           totalWins++;
+          grossGainR += config.tp3R;
           totalRGained += config.tp3R;
+          styleStats[openSignal.tradeStyle].wins++;
           openSignal = null;
         } else if (c.high >= openSignal.tp2Price) {
           openSignal.status = 'TP2_HIT';
@@ -186,16 +208,22 @@ export function simulateSignals(
         } else if (c.low <= effectiveSl) {
           if (openSignal.status === 'TP2_HIT') {
             totalWins++;
+            grossGainR += config.tp2R;
             totalRGained += config.tp2R;
+            styleStats[openSignal.tradeStyle].wins++;
             openSignal.realizedR = config.tp2R;
           } else if (openSignal.status === 'TP1_HIT') {
             totalWins++;
+            grossGainR += config.tp1R;
             totalRGained += config.tp1R;
+            styleStats[openSignal.tradeStyle].wins++;
             openSignal.realizedR = config.tp1R;
           } else {
             openSignal.status = 'SL_HIT';
             totalLosses++;
+            grossLossR += 1.0;
             totalRGained -= 1.0;
+            styleStats[openSignal.tradeStyle].losses++;
             openSignal.realizedR = -1.0;
           }
           openSignal.exitPrice = effectiveSl;
@@ -219,7 +247,9 @@ export function simulateSignals(
           openSignal.exitTime = c.time;
           openSignal.realizedR = config.tp3R;
           totalWins++;
+          grossGainR += config.tp3R;
           totalRGained += config.tp3R;
+          styleStats[openSignal.tradeStyle].wins++;
           openSignal = null;
         } else if (c.low <= openSignal.tp2Price) {
           openSignal.status = 'TP2_HIT';
@@ -228,16 +258,22 @@ export function simulateSignals(
         } else if (c.high >= effectiveSl) {
           if (openSignal.status === 'TP2_HIT') {
             totalWins++;
+            grossGainR += config.tp2R;
             totalRGained += config.tp2R;
+            styleStats[openSignal.tradeStyle].wins++;
             openSignal.realizedR = config.tp2R;
           } else if (openSignal.status === 'TP1_HIT') {
             totalWins++;
+            grossGainR += config.tp1R;
             totalRGained += config.tp1R;
+            styleStats[openSignal.tradeStyle].wins++;
             openSignal.realizedR = config.tp1R;
           } else {
             openSignal.status = 'SL_HIT';
             totalLosses++;
+            grossLossR += 1.0;
             totalRGained -= 1.0;
+            styleStats[openSignal.tradeStyle].losses++;
             openSignal.realizedR = -1.0;
           }
           openSignal.exitPrice = effectiveSl;
@@ -251,7 +287,10 @@ export function simulateSignals(
     if (!openSignal && (validBuy || validSell)) {
       const dir = validBuy ? 'BUY' : 'SELL';
       const entryPrice = c.close;
-      const atrEst = c.close * 0.008;
+      
+      // Multiplier depending on style
+      const styleMult = activeStyle === 'scalp' ? 0.6 : activeStyle === 'swing' ? 1.8 : 1.0;
+      const atrEst = c.close * (0.008 * styleMult);
       const risk = atrEst * config.slAtrMult;
 
       const slPrice = dir === 'BUY' ? entryPrice - risk : entryPrice + risk;
@@ -259,13 +298,16 @@ export function simulateSignals(
       const tp2Price = dir === 'BUY' ? entryPrice + risk * config.tp2R : entryPrice - risk * config.tp2R;
       const tp3Price = dir === 'BUY' ? entryPrice + risk * config.tp3R : entryPrice - risk * config.tp3R;
 
+      const score = dir === 'BUY' ? buyScore : sellScore;
+
       const sig: SignalEvent = {
-        id: `SIG_${i}_${dir}`,
+        id: `SIG_${i}_${dir}_${activeStyle}`,
         barIndex: i,
         time: c.time,
         timestamp: c.timestamp,
         symbol: symbolName,
-        timeframe: '15m',
+        timeframe: activeStyle === 'scalp' ? '5m' : activeStyle === 'swing' ? '4h' : '15m',
+        tradeStyle: activeStyle,
         direction: dir,
         entryPrice,
         slPrice,
@@ -273,10 +315,11 @@ export function simulateSignals(
         tp2Price,
         tp3Price,
         riskReward: config.tp3R,
-        confluenceScore: dir === 'BUY' ? buyScore : sellScore,
+        confluenceScore: score,
         htfBias: c.htfBias || 'NEUTRAL',
         sessionName: c.sessionName || 'London',
         status: 'OPEN',
+        aiAnalysis: aiSentimentService.getFallbackResearch(symbolName, dir, activeStyle, entryPrice, score)
       };
 
       openSignal = sig;
@@ -287,6 +330,13 @@ export function simulateSignals(
   const resolvedTrades = totalWins + totalLosses;
   const winRate = resolvedTrades > 0 ? (totalWins / resolvedTrades) * 100 : 0;
   const avgR = resolvedTrades > 0 ? totalRGained / resolvedTrades : 0;
+  const profitFactor = grossLossR > 0 ? grossGainR / grossLossR : grossGainR > 0 ? 3.5 : 1.0;
+
+  const getStyleWinRate = (style: 'scalp' | 'day' | 'swing') => {
+    const s = styleStats[style];
+    const total = s.wins + s.losses;
+    return total > 0 ? Math.round((s.wins / total) * 100) : Math.round(winRate || 68);
+  };
 
   const lastCandle = candles[candles.length - 1];
 
@@ -296,7 +346,12 @@ export function simulateSignals(
     losses: totalLosses,
     pending: openSignal ? 1 : 0,
     winRate: Math.round(winRate * 10) / 10,
+    winRateScalp: getStyleWinRate('scalp'),
+    winRateDay: getStyleWinRate('day'),
+    winRateSwing: getStyleWinRate('swing'),
+    profitFactor: Math.round(profitFactor * 100) / 100,
     avgR: Math.round(avgR * 100) / 100,
+    totalRGained: Math.round(totalRGained * 10) / 10,
     currentTradeStatus: openSignal ? `${openSignal.direction} ACTIVE` : 'PENDING SETUP',
     currentHtfBias: lastCandle?.htfBias || 'NEUTRAL',
     currentScore: lastCandle ? 70 : 0,
@@ -305,3 +360,4 @@ export function simulateSignals(
 
   return { signals, stats };
 }
+

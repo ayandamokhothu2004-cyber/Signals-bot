@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { SignalEvent } from '../types';
-import { Play, Square, Terminal, ShieldAlert, Cpu, Sparkles, Volume2, Database, RefreshCw, Zap, CheckCircle2, TrendingUp, TrendingDown } from 'lucide-react';
+import { SignalEvent, TradeStyle } from '../types';
+import { livePriceService } from '../services/livePriceService';
+import { aiSentimentService } from '../services/aiSentimentService';
+import { signalDatabaseService } from '../services/signalDatabaseService';
+import { Play, Square, Terminal, ShieldAlert, Cpu, Sparkles, Volume2, Database, RefreshCw, Zap, CheckCircle2, TrendingUp, TrendingDown, Layers, Globe } from 'lucide-react';
 
 export const PythonLiveRunner: React.FC = () => {
   const [isRunning, setIsRunning] = useState<boolean>(true);
   const [scanIntervalSeconds, setScanIntervalSeconds] = useState<number>(5);
   const [minConfluenceScore, setMinConfluenceScore] = useState<number>(75);
+  const [activeTradeStyle, setActiveTradeStyle] = useState<TradeStyle>('day');
   const [useLondon, setUseLondon] = useState<boolean>(true);
   const [useNY, setUseNY] = useState<boolean>(true);
   const [useAI, setUseAI] = useState<boolean>(true);
@@ -45,19 +49,25 @@ export const PythonLiveRunner: React.FC = () => {
   useEffect(() => {
     if (!isRunning) return;
 
-    const symbols = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'EUR/USD', 'XAU/USD'];
+    const symbols = ['BTCUSD', 'ETHUSD', 'SOLUSD', 'EURUSD', 'XAUUSD'];
 
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
       const nowStr = new Date().toLocaleTimeString();
       const randomSymbol = symbols[Math.floor(Math.random() * symbols.length)];
       
+      const timeframeStr = activeTradeStyle === 'scalp' ? '5m' : activeTradeStyle === 'swing' ? '4h' : '15m';
+
+      // Get real live price from livePriceService
+      const ticker = livePriceService.getTicker(randomSymbol);
+      const currentPrice = ticker ? ticker.price : (randomSymbol === 'BTCUSD' ? 94850 : randomSymbol === 'XAUUSD' ? 2658 : 1.0865);
+
       // Add scan event
       setLogs((prev) => [
         ...prev.slice(-100),
         {
           id: Math.random().toString(),
           time: nowStr,
-          text: `[SCAN] Checking ${randomSymbol} (15m LTF / 4h HTF)...`,
+          text: `[SCAN] Checking ${randomSymbol} (${timeframeStr} ${activeTradeStyle.toUpperCase()} / 4h HTF) @ ${currentPrice.toFixed(2)} TV & MT5 Synced...`,
           type: 'info'
         }
       ]);
@@ -77,16 +87,8 @@ export const PythonLiveRunner: React.FC = () => {
       if (rsiVote === (htfBias === 'BULLISH' ? 'BUY' : 'SELL')) score += 15;
       if (sessionActive) score += 15;
 
-      const currentPrice = randomSymbol.includes('BTC')
-        ? 68200 + (Math.random() * 800 - 400)
-        : randomSymbol.includes('ETH')
-        ? 3450 + (Math.random() * 40 - 20)
-        : randomSymbol.includes('EUR')
-        ? 1.0850 + (Math.random() * 0.003 - 0.0015)
-        : 2380 + (Math.random() * 20 - 10);
-
       // Log status
-      setTimeout(() => {
+      setTimeout(async () => {
         setLogs((prev) => [
           ...prev,
           {
@@ -96,26 +98,27 @@ export const PythonLiveRunner: React.FC = () => {
             type: score >= minConfluenceScore ? 'warn' : 'info'
           }
         ]);
-      }, 500);
 
-      // Trigger Signal
-      if (score >= minConfluenceScore) {
-        setTimeout(() => {
+        // Trigger Signal
+        if (score >= minConfluenceScore) {
           const dir = htfBias === 'BULLISH' ? 'BUY' : 'SELL';
-          const slDist = currentPrice * 0.015;
+          const styleMult = activeTradeStyle === 'scalp' ? 0.006 : activeTradeStyle === 'swing' ? 0.025 : 0.012;
+          const slDist = currentPrice * styleMult;
           const slPrice = dir === 'BUY' ? currentPrice - slDist : currentPrice + slDist;
           const tp1Price = dir === 'BUY' ? currentPrice + (slDist * 1.5) : currentPrice - (slDist * 1.5);
           const tp2Price = dir === 'BUY' ? currentPrice + (slDist * 2.5) : currentPrice - (slDist * 2.5);
           const tp3Price = dir === 'BUY' ? currentPrice + (slDist * 4.0) : currentPrice - (slDist * 4.0);
 
-          // AI Sentiment check
+          // Gemini AI Grounded Analysis
+          const aiRes = await aiSentimentService.analyzeSignalWithMultiSource(randomSymbol, dir, activeTradeStyle, currentPrice, score);
+
           if (useAI) {
             setLogs((prev) => [
               ...prev,
               {
                 id: Math.random().toString(),
                 time: new Date().toLocaleTimeString(),
-                text: `[GEMINI AI] Macro Sentiment Analysis for ${randomSymbol}: Macro liquidity and institutional momentum confirm ${dir} setup (AI Score: 85/100).`,
+                text: `[GEMINI MULTI-SOURCE AI] ${randomSymbol} ${dir}: ${aiRes.rationale} (Sources: ${aiRes.sources.slice(0, 2).join(', ')})`,
                 type: 'ai'
               }
             ]);
@@ -127,7 +130,8 @@ export const PythonLiveRunner: React.FC = () => {
             time: new Date().toLocaleTimeString(),
             timestamp: Date.now(),
             symbol: randomSymbol,
-            timeframe: '15m',
+            timeframe: timeframeStr,
+            tradeStyle: activeTradeStyle,
             direction: dir,
             entryPrice: currentPrice,
             slPrice: slPrice,
@@ -138,29 +142,31 @@ export const PythonLiveRunner: React.FC = () => {
             confluenceScore: score,
             htfBias: htfBias,
             sessionName: sessionName,
-            status: 'OPEN'
+            status: 'OPEN',
+            aiAnalysis: aiRes
           };
 
           setSignals((prev) => [newSignal, ...prev.slice(0, 19)]);
+          signalDatabaseService.addSignal(newSignal);
 
           setLogs((prev) => [
             ...prev,
             {
               id: Math.random().toString(),
               time: new Date().toLocaleTimeString(),
-              text: `🚨 [SIGNAL DISPATCH] ${dir} ${randomSymbol} @ ${currentPrice.toFixed(2)} | SL: ${slPrice.toFixed(2)} | TP1: ${tp1Price.toFixed(2)} | Telegram & Discord Alert Fired!`,
+              text: `🚨 [SIGNAL DISPATCH] ${dir} ${activeTradeStyle.toUpperCase()} ${randomSymbol} @ ${currentPrice.toFixed(2)} | SL: ${slPrice.toFixed(2)} | TP1: ${tp1Price.toFixed(2)} | Telegram & Discord Alert Fired!`,
               type: 'signal'
             }
           ]);
 
           playChime();
-        }, 1000);
-      }
+        }
+      }, 500);
 
     }, scanIntervalSeconds * 1000);
 
     return () => clearInterval(interval);
-  }, [isRunning, scanIntervalSeconds, minConfluenceScore, useLondon, useNY, useAI, soundEnabled]);
+  }, [isRunning, scanIntervalSeconds, minConfluenceScore, activeTradeStyle, useLondon, useNY, useAI, soundEnabled]);
 
   const clearTerminal = () => setLogs([]);
 
@@ -180,7 +186,7 @@ export const PythonLiveRunner: React.FC = () => {
                 <h2 className="text-xl font-bold text-white">24/7 Python Bot Simulator & Terminal</h2>
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                Real-time execution preview running the Python multi-strategy engine with Gemini AI macro confirmation.
+                Real-time execution preview synchronized with TradingView & MetaTrader 5 (MT5) live price feeds and Gemini AI multi-source analysis.
               </p>
             </div>
           </div>
@@ -209,7 +215,28 @@ export const PythonLiveRunner: React.FC = () => {
         </div>
 
         {/* Live Config Controls */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 pt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-6">
+          <div className="bg-slate-950 p-3.5 rounded-lg border border-slate-800 space-y-1">
+            <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+              Trade Style Scanner
+            </label>
+            <div className="flex bg-slate-900 p-1 rounded border border-slate-800">
+              {(['scalp', 'day', 'swing'] as TradeStyle[]).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setActiveTradeStyle(st)}
+                  className={`flex-1 py-1 text-[10px] font-bold uppercase rounded transition-all ${
+                    activeTradeStyle === st
+                      ? st === 'scalp' ? 'bg-amber-500 text-slate-950' : st === 'swing' ? 'bg-purple-500 text-white' : 'bg-cyan-500 text-slate-950'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="bg-slate-950 p-3.5 rounded-lg border border-slate-800 space-y-1">
             <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
               Min Confluence Score
@@ -229,7 +256,7 @@ export const PythonLiveRunner: React.FC = () => {
 
           <div className="bg-slate-950 p-3.5 rounded-lg border border-slate-800 space-y-1">
             <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-              Scan Speed (Seconds)
+              Scan Speed
             </label>
             <select
               value={scanIntervalSeconds}
@@ -362,7 +389,9 @@ export const PythonLiveRunner: React.FC = () => {
                         {sig.direction}
                       </span>
                       <span className="font-bold text-white text-sm">{sig.symbol}</span>
-                      <span className="text-[11px] text-slate-500 font-mono">({sig.timeframe})</span>
+                      <span className="text-[10px] uppercase font-bold text-cyan-400 bg-cyan-950 px-1.5 py-0.5 rounded border border-cyan-800">
+                        {sig.tradeStyle}
+                      </span>
                     </div>
 
                     <span className="text-[11px] font-mono text-indigo-400 font-semibold">
@@ -372,7 +401,7 @@ export const PythonLiveRunner: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2 text-xs font-mono bg-slate-900 p-2 rounded border border-slate-800/80">
                     <div>
-                      <span className="text-slate-500 text-[10px] block">ENTRY</span>
+                      <span className="text-slate-500 text-[10px] block">ENTRY (TV & MT5)</span>
                       <span className="text-slate-200 font-semibold">{sig.entryPrice.toFixed(2)}</span>
                     </div>
                     <div>
@@ -380,18 +409,28 @@ export const PythonLiveRunner: React.FC = () => {
                       <span className="text-rose-400 font-semibold">{sig.slPrice.toFixed(2)}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 text-[10px] block">TP1 (1.5R)</span>
+                      <span className="text-slate-500 text-[10px] block">TP1 Target</span>
                       <span className="text-emerald-400 font-semibold">{sig.tp1Price.toFixed(2)}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 text-[10px] block">TP2 (2.5R)</span>
-                      <span className="text-emerald-300 font-semibold">{sig.tp2Price.toFixed(2)}</span>
+                      <span className="text-slate-500 text-[10px] block">TP3 Target</span>
+                      <span className="text-emerald-300 font-semibold">{sig.tp3Price.toFixed(2)}</span>
                     </div>
                   </div>
 
+                  {sig.aiAnalysis && (
+                    <div className="text-[11px] bg-slate-900/60 p-2 rounded border border-slate-800/60 text-slate-300 space-y-1">
+                      <div className="flex items-center gap-1 font-bold text-amber-400 text-[10px]">
+                        <Sparkles className="w-3 h-3" />
+                        Gemini Multi-Source Grounding:
+                      </div>
+                      <p className="text-[11px] text-slate-400 line-clamp-2">{sig.aiAnalysis.rationale}</p>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1">
                     <span>HTF: {sig.htfBias}</span>
-                    <span className="text-emerald-400 font-medium">Telegram/Discord Dispatched</span>
+                    <span className="text-emerald-400 font-medium">Telegram & Discord Dispatched</span>
                   </div>
                 </div>
               ))
@@ -402,3 +441,4 @@ export const PythonLiveRunner: React.FC = () => {
     </div>
   );
 };
+

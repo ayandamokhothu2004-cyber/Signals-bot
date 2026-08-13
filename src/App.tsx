@@ -14,6 +14,7 @@ import { PerformanceBacktestStats } from './components/PerformanceBacktestStats'
 import { AlertSetupGuide } from './components/AlertSetupGuide';
 import { PythonCodeExplorer } from './components/PythonCodeExplorer';
 import { PythonLiveRunner } from './components/PythonLiveRunner';
+import { SignalHistoryTable } from './components/SignalHistoryTable';
 
 export default function App() {
   const [config, setConfig] = useState<PineConfig>(defaultPineConfig);
@@ -80,6 +81,11 @@ export default function App() {
           <PythonLiveRunner />
         )}
 
+        {/* SQLite Signal History Database */}
+        {activeTab === 'signal-history' && (
+          <SignalHistoryTable />
+        )}
+
         {/* Pine Script v5 Generator & Simulators */}
         {isPineTab && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -106,6 +112,7 @@ export default function App() {
               {activeTab === 'pine-chart' && (
                 <InteractiveChartSimulator
                   config={config}
+                  onConfigChange={setConfig}
                 />
               )}
 

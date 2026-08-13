@@ -8,12 +8,13 @@ import {
   Terminal,
   Play,
   Cpu,
-  FileCode
+  FileCode,
+  Database
 } from 'lucide-react';
 import { SCRIPT_PRESETS } from '../data/presets';
 import { PineConfig, ScriptPreset } from '../types';
 
-export type MainTab = 'python-code' | 'python-runner' | 'pine-code' | 'pine-chart' | 'pine-analytics' | 'pine-guide';
+export type MainTab = 'python-code' | 'python-runner' | 'signal-history' | 'pine-code' | 'pine-chart' | 'pine-analytics' | 'pine-guide';
 
 interface NavbarProps {
   activeTab: MainTab;
@@ -83,6 +84,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               24/7 Live Terminal
+            </button>
+
+            <button
+              onClick={() => setActiveTab('signal-history')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'signal-history'
+                  ? 'bg-purple-600 text-white shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+              }`}
+            >
+              <Database className="w-3.5 h-3.5" />
+              Signal History
             </button>
 
             <div className="h-4 w-[1px] bg-slate-800 mx-1" />
@@ -166,6 +179,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             24/7 Live Terminal
+          </button>
+          <button
+            onClick={() => setActiveTab('signal-history')}
+            className={`px-3 py-1 rounded-md text-xs whitespace-nowrap font-medium ${
+              activeTab === 'signal-history' ? 'bg-purple-600 text-white' : 'text-slate-400'
+            }`}
+          >
+            Signal History
           </button>
           <button
             onClick={() => setActiveTab('pine-code')}

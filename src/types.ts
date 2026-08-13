@@ -6,9 +6,51 @@ export type RiskMode = 'atr' | 'fixed_rr' | 'percent';
 
 export type DashboardPosition = 'top_right' | 'top_left' | 'bottom_right' | 'bottom_left';
 
+export type TradeStyle = 'scalp' | 'day' | 'swing';
+
+export interface AISentimentResult {
+  sentimentScore: number; // 0 to 100
+  rationale: string;
+  sources: string[];
+  bullishDrivers: string[];
+  bearishDrivers: string[];
+  macroRiskWarning?: string;
+}
+
+export interface LivePriceTicker {
+  symbol: string;
+  price: number;
+  bid: number;
+  ask: number;
+  change24h: number;
+  high24h: number;
+  low24h: number;
+  lastUpdated: number;
+  source: 'Binance Live' | 'TradingView / MT5 Feed';
+}
+
+export interface InteractiveRrSetup {
+  direction: 'BUY' | 'SELL';
+  entryPrice: number;
+  slPrice: number;
+  tp1Price: number;
+  tp2Price: number;
+  tp3Price: number;
+  accountSize: number;
+  riskPercent: number; // e.g. 1.0 = 1%
+  positionSizeUnits: number;
+  dollarRisk: number;
+  dollarRewardTp1: number;
+  dollarRewardTp2: number;
+  dollarRewardTp3: number;
+  riskRewardRatio: number;
+  estimatedWinProbability: number; // %
+}
+
 export interface PineConfig {
   scriptTitle: string;
   strategyLogic: SignalStrategy;
+  tradeStyle: TradeStyle; // scalp | day | swing
   
   // HTF Confirmation
   useHtfFilter: boolean;
@@ -101,6 +143,7 @@ export interface SignalEvent {
   timestamp: number;
   symbol: string;
   timeframe: string;
+  tradeStyle: TradeStyle; // 'scalp' | 'day' | 'swing'
   direction: 'BUY' | 'SELL';
   entryPrice: number;
   slPrice: number;
@@ -116,6 +159,7 @@ export interface SignalEvent {
   exitTime?: string;
   realizedR?: number;
   trailingSlPrice?: number;
+  aiAnalysis?: AISentimentResult;
 }
 
 export interface DashboardStats {
@@ -123,8 +167,13 @@ export interface DashboardStats {
   wins: number;
   losses: number;
   pending: number;
-  winRate: number; // %
+  winRate: number; // Overall %
+  winRateScalp: number; // Scalp %
+  winRateDay: number; // Day Trade %
+  winRateSwing: number; // Swing %
+  profitFactor: number;
   avgR: number;
+  totalRGained: number;
   currentTradeStatus: string;
   currentHtfBias: string;
   currentScore: number;
@@ -137,3 +186,4 @@ export interface ScriptPreset {
   description: string;
   config: Partial<PineConfig>;
 }
+

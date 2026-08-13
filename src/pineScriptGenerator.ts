@@ -3,6 +3,7 @@ import { PineConfig } from './types';
 export const defaultPineConfig: PineConfig = {
   scriptTitle: 'Ultimate Confluence Signal Engine [v5]',
   strategyLogic: 'supertrend_rsi',
+  tradeStyle: 'day',
   
   // HTF Confirmation
   useHtfFilter: true,
